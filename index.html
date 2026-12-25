@@ -17,6 +17,11 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS (Export/Import Excel .xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable (Export PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
   <!-- Leaflet Map (GIS) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -65,6 +70,9 @@
     body.dark-mode .text-slate-600, body.dark-mode .text-slate-500 { color: #94A3B8 !important; }
     body.dark-mode .bg-slate-50, body.dark-mode .bg-slate-100 { background-color: #11382F !important; }
     body.dark-mode .border-slate-200, body.dark-mode .border-slate-100 { border-color: #1A4D40 !important; }
+    /* Expandable Search Bar */
+    .table-search-input { width: 0; opacity: 0; padding-left: 0; padding-right: 0; pointer-events: none; transition: all 0.25s ease; }
+    .table-search-wrapper.expanded .table-search-input { width: 170px; opacity: 1; padding-left: 0.5rem; padding-right: 0.75rem; pointer-events: auto; }
   </style>
 </head>
 <body class="text-slate-800 antialiased overflow-x-hidden">
@@ -518,10 +526,242 @@
     let chartInstance = null;
     let mapInstance = null;
 
-    // ===================== ROUTING / NAVIGATION =====================
+    // State Pagination & Searching per tabel
+    const tableState = {
+      gudep: { page: 1, limit: 10, search: '' },
+      anggota: { page: 1, limit: 10, search: '' },
+      keuangan: { page: 1, limit: 10, search: '' },
+      laporan: { page: 1, limit: 10, search: '' }
+    };
+
+    // Klik bebas di luar search bar -> otomatis menciut
+    document.addEventListener('click', (e) => {
+      document.querySelectorAll('.table-search-wrapper.expanded').forEach(w => {
+        const inp = w.querySelector('input');
+        if (!w.contains(e.target) && (!inp || !inp.value.trim())) {
+          w.classList.remove('expanded');
+        }
+      });
+    });
+
+    function toggleTableSearch(key) {
+      const wrap = document.getElementById(`search-wrap-${key}`);
+      const inp = document.getElementById(`search-inp-${key}`);
+      if (!wrap || !inp) return;
+      wrap.classList.add('expanded');
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function setTableSearch(key, val) {
+      tableState[key].search = val.toLowerCase();
+      tableState[key].page = 1;
+      if (key === 'gudep') renderGudepPage();
+      if (key === 'anggota') renderKeanggotaanPage();
+      if (key === 'keuangan') renderKeuanganPage();
+      if (key === 'laporan') renderLaporanPage();
+      setTimeout(() => {
+        const wrap = document.getElementById(`search-wrap-${key}`);
+        const inp = document.getElementById(`search-inp-${key}`);
+        if (wrap && inp && val) {
+          wrap.classList.add('expanded');
+          inp.focus();
+          inp.setSelectionRange(val.length, val.length);
+        }
+      }, 10);
+    }
+
+    function setTableLimit(key, limit) {
+      tableState[key].limit = parseInt(limit, 10) || 10;
+      tableState[key].page = 1;
+      if (key === 'gudep') renderGudepPage();
+      if (key === 'anggota') renderKeanggotaanPage();
+      if (key === 'keuangan') renderKeuanganPage();
+      if (key === 'laporan') renderLaporanPage();
+    }
+
+    function setTablePage(key, page) {
+      tableState[key].page = page;
+      if (key === 'gudep') renderGudepPage();
+      if (key === 'anggota') renderKeanggotaanPage();
+      if (key === 'keuangan') renderKeuanganPage();
+      if (key === 'laporan') renderLaporanPage();
+    }
+
+    function buildTableToolbar(key, totalItems, canUpload = true) {
+      const st = tableState[key];
+      const isExpanded = st.search ? 'expanded' : '';
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 bg-slate-50/80 border-b border-slate-200 text-xs">
+          <!-- Kiri: Pagination View 10, 25, 50, 100 -->
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500 font-medium">Tampilkan</span>
+            <select onchange="setTableLimit('${key}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-brand-dark outline-none focus:border-brand-emerald cursor-pointer">
+              ${[10, 25, 50, 100].map(n => `<option value="${n}" ${st.limit === n ? 'selected' : ''}>${n}</option>`).join('')}
+            </select>
+            <span class="text-slate-500 hidden sm:inline">data (Total: <b>${totalItems}</b>)</span>
+          </div>
+
+          <!-- Kanan: Expanding Search + Template/Upload Excel + Download Excel/PDF -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Tombol Searching Melebar & Menciut Otomatis -->
+            <div id="search-wrap-${key}" class="table-search-wrapper ${isExpanded} flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+              <button type="button" onclick="toggleTableSearch('${key}')" class="p-1.5 text-slate-600 hover:text-brand-emerald transition-colors" title="Cari data">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </button>
+              <input id="search-inp-${key}" type="text" value="${st.search}" oninput="setTableSearch('${key}', this.value)" placeholder="Cari data..." class="table-search-input text-xs outline-none bg-transparent text-slate-700" />
+            </div>
+
+            ${canUpload ? `
+              <button onclick="downloadExcelTemplate('${key}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold" title="Unduh Template Excel">
+                <i data-lucide="file-down" class="w-3.5 h-3.5 text-brand-emerald"></i><span class="hidden sm:inline">Template</span>
+              </button>
+              <button onclick="triggerExcelUpload('${key}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-brand-emerald hover:bg-emerald-100 font-semibold" title="Upload Excel (.xlsx)">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Upload Excel</span>
+              </button>
+            ` : ''}
+
+            <button onclick="exportTableExcel('${key}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold" title="Unduh Excel">
+              <i data-lucide="sheet" class="w-3.5 h-3.5"></i><span>Excel</span>
+            </button>
+            <button onclick="exportTablePdf('${key}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold" title="Unduh PDF">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>PDF</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildTablePaginationFooter(key, totalItems) {
+      const st = tableState[key];
+      const totalPages = Math.max(1, Math.ceil(totalItems / st.limit));
+      const start = totalItems === 0 ? 0 : (st.page - 1) * st.limit + 1;
+      const end = Math.min(totalItems, st.page * st.limit);
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-50/70 border-t border-slate-200 text-xs text-slate-600">
+          <span>Menampilkan <b>${start}–${end}</b> dari <b>${totalItems}</b> data</span>
+          <div class="flex items-center gap-1">
+            <button onclick="setTablePage('${key}', ${Math.max(1, st.page - 1)})" ${st.page <= 1 ? 'disabled class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-300 cursor-not-allowed"' : 'class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 font-semibold"'}>Prev</button>
+            <span class="px-3 py-1 font-bold text-brand-dark">Hal ${st.page} / ${totalPages}</span>
+            <button onclick="setTablePage('${key}', ${Math.min(totalPages, st.page + 1)})" ${st.page >= totalPages ? 'disabled class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-300 cursor-not-allowed"' : 'class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 font-semibold"'}>Next</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ===================== EXCEL TEMPLATE, UPLOAD, EXPORT EXCEL & PDF =====================
+    function getTableDataset(key) {
+      if (key === 'gudep') {
+        return {
+          title: 'Data Gudep & Pangkalan SIT Lampung',
+          headers: ['Nomor Gudep', 'Nama Pangkalan', 'Jenjang', 'SAKO Cabang', 'Anggota', 'Status'],
+          rows: sampleGudep.map(g => [g.no, g.nama, g.jenjang, g.cabang, g.anggota, g.status]),
+          template: [['01.025-01.026', 'SDIT Insan Kamil', 'SDIT', 'Bandar Lampung', 150, 'Menunggu']]
+        };
+      }
+      if (key === 'anggota') {
+        return {
+          title: 'Data Keanggotaan SIMAT Pramuka SIT Lampung',
+          headers: ['NTA SIMAT', 'Nama Lengkap', 'Golongan', 'Pangkalan', 'SAKO Cabang', 'SKU/Kursus', 'Status'],
+          rows: sampleMembers.map(m => [m.nta, m.nama, m.golongan, m.pangkalan, m.cabang, m.sku, m.status]),
+          template: [['18.01.2026.0999', 'Budi Santoso', 'Penggalang', 'SMPIT Baitul Jannah', 'Bandar Lampung', 'Ramu', 'Aktif']]
+        };
+      }
+      if (key === 'keuangan') {
+        return {
+          title: 'Laporan Keuangan SIMAT Pramuka SIT Lampung',
+          headers: ['Tanggal', 'Keterangan', 'Jenis', 'Nominal'],
+          rows: sampleTransactions.map(t => [t.tanggal, t.ket, t.jenis, t.nominal]),
+          template: [['25 Des 2026', 'Iuran Kegiatan Gudep', 'Masuk', 250000]]
+        };
+      }
+      return {
+        title: 'Arsip Laporan & Persuratan SIMAT',
+        headers: ['Nomor Dokumen', 'Perihal', 'Jenis', 'Tanggal', 'Status'],
+        rows: sampleDocuments.map(d => [d.nomor, d.perihal, d.jenis, d.tanggal, d.status]),
+        template: [['099/SAKO-LPG/XII/2026', 'Surat Undangan Rapat', 'Surat Keluar', '25 Des 2026', 'Terkirim']]
+      };
+    }
+
+    function downloadExcelTemplate(key) {
+      if (typeof XLSX === 'undefined') { showToast('Library Excel belum siap.', 'error'); return; }
+      const ds = getTableDataset(key);
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([ds.headers, ...ds.template]);
+      XLSX.utils.book_append_sheet(wb, ws, 'Template');
+      XLSX.writeFile(wb, `template_${key}_simat.xlsx`);
+      showToast(`Template Excel ${key} berhasil diunduh!`, 'success');
+    }
+
+    function triggerExcelUpload(key) {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.xlsx,.xls,.csv';
+      inp.onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(ev.target.result, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            let added = 0;
+            rows.slice(1).forEach(r => {
+              if (!r || !r.length || !r[0]) return;
+              if (key === 'gudep') {
+                sampleGudep.unshift({ no: String(r[0]), nama: String(r[1] || '-'), jenjang: String(r[2] || 'SDIT'), cabang: String(r[3] || 'Bandar Lampung'), anggota: parseInt(r[4], 10) || 0, status: String(r[5] || 'Menunggu') });
+                added++;
+              } else if (key === 'anggota') {
+                sampleMembers.unshift({ nta: String(r[0]), nama: String(r[1] || '-'), golongan: String(r[2] || 'Penggalang'), pangkalan: String(r[3] || '-'), cabang: String(r[4] || 'Bandar Lampung'), sku: String(r[5] || 'Ramu'), status: String(r[6] || 'Aktif') });
+                added++;
+              } else if (key === 'keuangan') {
+                sampleTransactions.unshift({ tanggal: String(r[0]), ket: String(r[1] || '-'), jenis: String(r[2] || 'Masuk'), nominal: parseInt(r[3], 10) || 0 });
+                added++;
+              } else if (key === 'laporan') {
+                sampleDocuments.unshift({ nomor: String(r[0]), perihal: String(r[1] || '-'), jenis: String(r[2] || 'Surat Keluar'), tanggal: String(r[3] || '-'), status: String(r[4] || 'Terkirim') });
+                added++;
+              }
+            });
+            logActivity(`Upload Excel (${added} baris) pada tabel ${key}`);
+            if (key === 'gudep') renderGudepPage();
+            if (key === 'anggota') renderKeanggotaanPage();
+            if (key === 'keuangan') renderKeuanganPage();
+            if (key === 'laporan') renderLaporanPage();
+            showToast(`Berhasil mengimpor ${added} data dari Excel!`, 'success');
+          } catch (err) {
+            showToast('Gagal membaca file Excel. Pastikan sesuai template.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      };
+      inp.click();
+    }
+
+    function exportTableExcel(key) {
+      if (typeof XLSX === 'undefined') { showToast('Library Excel belum siap.', 'error'); return; }
+      const ds = getTableDataset(key);
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([ds.headers, ...ds.rows]);
+      XLSX.utils.book_append_sheet(wb, ws, 'Data');
+      XLSX.writeFile(wb, `simat_${key}_export.xlsx`);
+      showToast(`File Excel simat_${key}_export.xlsx diunduh!`, 'success');
+    }
+
+    function exportTablePdf(key) {
+      if (!window.jspdf || !window.jspdf.jsPDF) { showToast('Library PDF belum siap.', 'error'); return; }
+      const ds = getTableDataset(key);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: ds.headers.length > 5 ? 'landscape' : 'portrait' });
+      doc.setFontSize(13);
+      doc.text(ds.title, 14, 16);
+      doc.autoTable({ head: [ds.headers], body: ds.rows, startY: 22, styles: { fontSize: 8 } });
+      doc.save(`simat_${key}_export.pdf`);
+      showToast(`File PDF simat_${key}_export.pdf diunduh!`, 'success');
+    }
+
+    // ===================== NAVIGATION =====================
     function navigate(page) {
       currentPage = page;
-      // Update active state on sidebar buttons
       document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
         if (btn.dataset.nav === page) {
           btn.classList.add('bg-white/15', 'text-white', 'font-bold');
@@ -1600,11 +1840,14 @@
 
     function renderGudepPage() {
       const main = document.getElementById('main-content');
+      const q = (tableState.gudep.search || searchQuery || '').toLowerCase();
       const filtered = sampleGudep.filter(g => {
         const matchRegion = currentRegion === 'all' || g.cabang === currentRegion;
-        const matchSearch = g.nama.toLowerCase().includes(searchQuery) || g.no.toLowerCase().includes(searchQuery) || g.cabang.toLowerCase().includes(searchQuery);
+        const matchSearch = g.nama.toLowerCase().includes(q) || g.no.toLowerCase().includes(q) || g.cabang.toLowerCase().includes(q);
         return matchRegion && matchSearch;
       });
+      const st = tableState.gudep;
+      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
       main.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -1612,15 +1855,13 @@
             <p class="text-xs text-slate-500">Database sekolah SIT, nomor Gudep, jenjang, status validasi, dan kelengkapan administrasi.</p>
           </div>
           <div class="flex items-center gap-2 self-start">
-            <button onclick="exportCsv('gudep')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white text-brand-dark border border-slate-200 text-xs font-semibold shadow-sm hover:bg-slate-50 transition-all">
-              <i data-lucide="download" class="w-4 h-4"></i> Export CSV
-            </button>
             <button onclick="openAddGudepModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-emerald text-white text-xs font-semibold shadow-sm hover:bg-emerald-800 transition-all">
               <i data-lucide="plus" class="w-4 h-4"></i> Daftarkan Gudep
             </button>
           </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${buildTableToolbar('gudep', filtered.length, true)}
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-semibold">
@@ -1635,7 +1876,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${filtered.map((g, i) => `
+                ${paged.map((g) => `
                   <tr class="hover:bg-slate-50/80">
                     <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${g.no}</td>
                     <td class="px-5 py-3.5 font-bold text-slate-800">${g.nama}</td>
@@ -1652,10 +1893,11 @@
                     </td>
                   </tr>
                 `).join('')}
-                ${filtered.length === 0 ? `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Tidak ada data Gudep yang sesuai filter.</td></tr>` : ''}
+                ${paged.length === 0 ? `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Tidak ada data Gudep yang sesuai filter.</td></tr>` : ''}
               </tbody>
             </table>
           </div>
+          ${buildTablePaginationFooter('gudep', filtered.length)}
         </div>
       `;
       lucide.createIcons();
@@ -1735,13 +1977,17 @@
 
     function renderKeanggotaanPage() {
       const main = document.getElementById('main-content');
+      const q = (tableState.anggota.search || searchQuery || '').toLowerCase();
       const filtered = sampleMembers.filter(m => {
-        const matchSearch = m.nama.toLowerCase().includes(searchQuery) ||
-          m.nta.toLowerCase().includes(searchQuery) ||
-          m.golongan.toLowerCase().includes(searchQuery);
+        const matchSearch = m.nama.toLowerCase().includes(q) ||
+          m.nta.toLowerCase().includes(q) ||
+          m.golongan.toLowerCase().includes(q) ||
+          m.pangkalan.toLowerCase().includes(q);
         const matchGolongan = memberFilterGolongan === 'Semua' || m.golongan === memberFilterGolongan;
         return matchSearch && matchGolongan;
       });
+      const st = tableState.anggota;
+      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
       main.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -1749,22 +1995,20 @@
             <p class="text-xs text-slate-500">Database Siaga, Penggalang, Penegak, Pandega, dan Pembina SIT se-Lampung.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 self-start">
-            <select onchange="memberFilterGolongan = this.value; renderKeanggotaanPage();" class="text-xs font-semibold bg-white text-slate-700 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-brand-emerald cursor-pointer">
+            <select onchange="memberFilterGolongan = this.value; tableState.anggota.page = 1; renderKeanggotaanPage();" class="text-xs font-semibold bg-white text-slate-700 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-brand-emerald cursor-pointer">
               <option value="Semua" ${memberFilterGolongan === 'Semua' ? 'selected' : ''}>Semua Golongan</option>
               <option value="Siaga" ${memberFilterGolongan === 'Siaga' ? 'selected' : ''}>Siaga</option>
               <option value="Penggalang" ${memberFilterGolongan === 'Penggalang' ? 'selected' : ''}>Penggalang</option>
               <option value="Penegak" ${memberFilterGolongan === 'Penegak' ? 'selected' : ''}>Penegak</option>
               <option value="Pembina" ${memberFilterGolongan === 'Pembina' ? 'selected' : ''}>Pembina</option>
             </select>
-            <button onclick="exportCsv('anggota')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white text-brand-dark border border-slate-200 text-xs font-semibold shadow-sm hover:bg-slate-50 transition-all">
-              <i data-lucide="download" class="w-4 h-4"></i> CSV
-            </button>
             <button onclick="openAddMemberModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-emerald text-white text-xs font-semibold shadow-sm hover:bg-emerald-800 transition-all">
               <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Anggota
             </button>
           </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${buildTableToolbar('anggota', filtered.length, true)}
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-semibold">
@@ -1778,7 +2022,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${filtered.map(m => `
+                ${paged.map(m => `
                   <tr class="hover:bg-slate-50/80">
                     <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${m.nta}</td>
                     <td class="px-5 py-3.5 font-bold text-slate-800">${m.nama}</td>
@@ -1790,10 +2034,11 @@
                     </td>
                   </tr>
                 `).join('')}
-                ${filtered.length === 0 ? `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Tidak ada data anggota yang sesuai filter.</td></tr>` : ''}
+                ${paged.length === 0 ? `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Tidak ada data anggota yang sesuai filter.</td></tr>` : ''}
               </tbody>
             </table>
           </div>
+          ${buildTablePaginationFooter('anggota', filtered.length)}
         </div>
       `;
       lucide.createIcons();
@@ -2253,6 +2498,10 @@
       const totalKeluar = sampleTransactions.filter(t => t.jenis === 'Keluar').reduce((s, t) => s + t.nominal, 0);
       const saldo = totalMasuk - totalKeluar;
       const fmt = n => 'Rp ' + n.toLocaleString('id-ID');
+      const q = (tableState.keuangan.search || '').toLowerCase();
+      const filtered = sampleTransactions.filter(t => t.ket.toLowerCase().includes(q) || t.jenis.toLowerCase().includes(q) || t.tanggal.toLowerCase().includes(q));
+      const st = tableState.keuangan;
+      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
       const main = document.getElementById('main-content');
       main.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2279,6 +2528,7 @@
           </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${buildTableToolbar('keuangan', filtered.length, true)}
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-semibold">
@@ -2290,7 +2540,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${sampleTransactions.map(t => `
+                ${paged.map(t => `
                   <tr class="hover:bg-slate-50/80">
                     <td class="px-5 py-3.5 text-slate-500">${t.tanggal}</td>
                     <td class="px-5 py-3.5 font-bold text-slate-800">${t.ket}</td>
@@ -2301,6 +2551,7 @@
               </tbody>
             </table>
           </div>
+          ${buildTablePaginationFooter('keuangan', filtered.length)}
         </div>
       `;
       lucide.createIcons();
@@ -2358,6 +2609,10 @@
     }
 
     function renderLaporanPage() {
+      const q = (tableState.laporan.search || '').toLowerCase();
+      const filtered = sampleDocuments.filter(doc => doc.nomor.toLowerCase().includes(q) || doc.perihal.toLowerCase().includes(q) || doc.jenis.toLowerCase().includes(q));
+      const st = tableState.laporan;
+      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
       const main = document.getElementById('main-content');
       main.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2370,6 +2625,7 @@
           </button>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${buildTableToolbar('laporan', filtered.length, true)}
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-semibold">
@@ -2382,7 +2638,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${sampleDocuments.map(doc => `
+                ${paged.map(doc => `
                   <tr class="hover:bg-slate-50/80">
                     <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${doc.nomor}</td>
                     <td class="px-5 py-3.5 font-bold text-slate-800">${doc.perihal}</td>
@@ -2394,6 +2650,7 @@
               </tbody>
             </table>
           </div>
+          ${buildTablePaginationFooter('laporan', filtered.length)}
         </div>
       `;
       lucide.createIcons();
