@@ -531,7 +531,8 @@
       gudep: { page: 1, limit: 10, search: '' },
       anggota: { page: 1, limit: 10, search: '' },
       keuangan: { page: 1, limit: 10, search: '' },
-      laporan: { page: 1, limit: 10, search: '' }
+      laporan: { page: 1, limit: 10, search: '' },
+      adm: { page: 1, limit: 10, search: '' }
     };
 
     // Klik bebas di luar search bar -> otomatis menciut
@@ -559,6 +560,7 @@
       if (key === 'anggota') renderKeanggotaanPage();
       if (key === 'keuangan') renderKeuanganPage();
       if (key === 'laporan') renderLaporanPage();
+      if (key === 'adm') renderAdmGudepPage();
       setTimeout(() => {
         const wrap = document.getElementById(`search-wrap-${key}`);
         const inp = document.getElementById(`search-inp-${key}`);
@@ -577,6 +579,7 @@
       if (key === 'anggota') renderKeanggotaanPage();
       if (key === 'keuangan') renderKeuanganPage();
       if (key === 'laporan') renderLaporanPage();
+      if (key === 'adm') renderAdmGudepPage();
     }
 
     function setTablePage(key, page) {
@@ -585,6 +588,7 @@
       if (key === 'anggota') renderKeanggotaanPage();
       if (key === 'keuangan') renderKeuanganPage();
       if (key === 'laporan') renderLaporanPage();
+      if (key === 'adm') renderAdmGudepPage();
     }
 
     function buildTableToolbar(key, totalItems, canUpload = true) {
@@ -1092,9 +1096,92 @@
 
     function openAdmTab(tab) {
       currentAdmTab = tab;
+      tableState.adm.page = 1;
+      tableState.adm.search = '';
       const sub = document.getElementById('adm-submenu');
       if (sub) sub.classList.remove('hidden');
       navigate('adm_gudep');
+    }
+
+    function getAdmTabRows(tab) {
+      const list = Array.isArray(admData[tab]) ? admData[tab] : [];
+      const q = (tableState.adm.search || '').toLowerCase();
+      const filtered = list
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => !q || JSON.stringify(item).toLowerCase().includes(q));
+      const st = tableState.adm;
+      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
+      return { total: filtered.length, paged, st };
+    }
+
+    function editAdmRow(tab, idx) {
+      const list = admData[tab];
+      if (!list || !list[idx]) return;
+      const row = list[idx];
+      const fields = Object.keys(row).filter(k => !Array.isArray(row[k]));
+      const overlay = document.getElementById('modal-overlay');
+      const content = document.getElementById('modal-content');
+      content.innerHTML = `
+        <form onsubmit="submitEditAdmRow(event, '${tab}', ${idx})" class="p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-brand-dark text-base uppercase">Edit Data (${tab})</h3>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-2.5 text-xs max-h-80 overflow-y-auto pr-1">
+            ${fields.map(k => `
+              <div>
+                <label class="block font-semibold text-slate-700 capitalize mb-1">${k}</label>
+                <input name="${k}" type="${typeof row[k] === 'number' ? 'number' : 'text'}" value="${String(row[k] ?? '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-emerald text-white text-xs font-semibold hover:bg-emerald-800">Simpan Perubahan</button>
+          </div>
+        </form>
+      `;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function submitEditAdmRow(e, tab, idx) {
+      e.preventDefault();
+      const row = admData[tab]?.[idx];
+      if (!row) return;
+      const formData = new FormData(e.target);
+      formData.forEach((val, key) => {
+        if (typeof row[key] === 'number') row[key] = parseFloat(val) || 0;
+        else row[key] = val;
+      });
+      saveAdmData();
+      logActivity(`Mengedit data pada Administrasi Gudep (${tab})`);
+      closeModal();
+      renderAdmGudepPage();
+      showToast('Perubahan data berhasil disimpan!', 'success');
+    }
+
+    function deleteAdmRow(tab, idx) {
+      if (!Array.isArray(admData[tab]) || !admData[tab][idx]) return;
+      admData[tab].splice(idx, 1);
+      saveAdmData();
+      logActivity(`Menghapus data pada Administrasi Gudep (${tab})`);
+      renderAdmGudepPage();
+      showToast('Data berhasil dihapus!', 'info');
+    }
+
+    function buildAdmActionButtons(tab, idx) {
+      return `
+        <div class="inline-flex items-center gap-1.5">
+          <button onclick="editAdmRow('${tab}', ${idx})" class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100" title="Edit Data">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          </button>
+          <button onclick="deleteAdmRow('${tab}', ${idx})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus Data">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
     }
 
     function renderAdmGudepPage() {
@@ -1117,16 +1204,25 @@
         { id: 'triwulan', label: 'Program 3 Bln' },
         { id: 'tahunan', label: 'Program Tahunan' }
       ];
+      const isTableTab = !['pendaftaran', 'bagan'].includes(currentAdmTab);
+      const admMeta = isTableTab ? getAdmTabRows(currentAdmTab) : { total: 0 };
       const main = document.getElementById('main-content');
       main.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 class="text-xl font-extrabold text-brand-dark">Administrasi Gudep Online</h1>
-            <p class="text-xs text-slate-500">16 format administrasi standar Gugus Depan siap isi, tersimpan otomatis & siap cetak.</p>
+            <p class="text-xs text-slate-500">16 format administrasi standar Gugus Depan lengkap dengan pagination, pencarian, edit & hapus.</p>
           </div>
-          <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-dark text-white text-xs font-semibold hover:bg-slate-800 self-start">
-            <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF
-          </button>
+          <div class="flex items-center gap-2 self-start">
+            ${currentRole === 'Superadmin' ? `
+              <button onclick="navigate('monev')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold hover:bg-amber-100">
+                <i data-lucide="activity" class="w-4 h-4"></i> Monitor Admin Gudep
+              </button>
+            ` : ''}
+            <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-dark text-white text-xs font-semibold hover:bg-slate-800">
+              <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF
+            </button>
+          </div>
         </div>
 
         <!-- Sub-menu Tabs (Responsif) -->
@@ -1139,8 +1235,12 @@
         </div>
 
         <!-- Konten Tab -->
-        <div id="adm-tab-body" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-x-auto">
-          ${getAdmTabHtml(currentAdmTab)}
+        <div id="adm-tab-body" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${isTableTab ? buildTableToolbar('adm', admMeta.total, false) : ''}
+          <div class="p-5 overflow-x-auto">
+            ${getAdmTabHtml(currentAdmTab)}
+          </div>
+          ${isTableTab ? buildTablePaginationFooter('adm', admMeta.total) : ''}
         </div>
       `;
       lucide.createIcons();
@@ -1173,6 +1273,7 @@
           </div>`;
       }
       if (tab === 'induk') {
+        const { paged } = getAdmTabRows('induk');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Daftar Induk Anggota Gerakan Pramuka Gugus Depan</h2>
@@ -1190,10 +1291,11 @@
                 <th class="border border-slate-200 px-3 py-2">Alamat</th>
                 <th class="border border-slate-200 px-2 py-2">Tgl Masuk</th>
                 <th class="border border-slate-200 px-2 py-2">Ket</th>
+                <th class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              ${admData.induk.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2 font-mono font-semibold">${r.nta}</td>
@@ -1204,11 +1306,13 @@
                   <td class="border border-slate-200 px-3 py-2">${r.alamat}</td>
                   <td class="border border-slate-200 px-2 py-2">${r.masuk}</td>
                   <td class="border border-slate-200 px-2 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('induk', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'inventaris') {
+        const { paged } = getAdmTabRows('inventaris');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Daftar Inventaris Gugus Depan</h2>
@@ -1225,24 +1329,27 @@
                 <th class="border border-slate-200 px-3 py-2 text-right">Harga</th>
                 <th class="border border-slate-200 px-3 py-2">Cara/Tgl Pengadaan</th>
                 <th class="border border-slate-200 px-2 py-2">Kondisi/Ket</th>
+                <th class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              ${admData.inventaris.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2 font-bold">${r.nama}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.merk}</td>
                   <td class="border border-slate-200 px-2 py-2 font-mono">${r.kode}</td>
                   <td class="border border-slate-200 px-2 py-2">${r.jumlah}</td>
-                  <td class="border border-slate-200 px-3 py-2 text-right font-semibold">Rp ${r.harga.toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-3 py-2 text-right font-semibold">Rp ${Number(r.harga).toLocaleString('id-ID')}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.pengadaan}</td>
                   <td class="border border-slate-200 px-2 py-2">${r.kondisi}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('inventaris', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'tku') {
+        const { paged } = getAdmTabRows('tku');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Pencapaian Tanda Kecakapan Umum (TKU)</h2>
@@ -1255,6 +1362,7 @@
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Nama</th>
                 <th colspan="4" class="border border-slate-200 px-3 py-1 text-center">Tingkatan TKU</th>
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Ket</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
               <tr>
                 <th class="border border-slate-200 px-2 py-1 text-center">Penggalang</th>
@@ -1264,7 +1372,7 @@
               </tr>
             </thead>
             <tbody>
-              ${admData.tku.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2 font-bold">${r.nama}</td>
@@ -1273,11 +1381,13 @@
                   <td class="border border-slate-200 px-2 py-2 text-center font-mono">${r.rakit}</td>
                   <td class="border border-slate-200 px-2 py-2 text-center font-mono">${r.terap}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('tku', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'tkk') {
+        const { paged } = getAdmTabRows('tkk');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Pencapaian Tanda Kecakapan Khusus (TKK)</h2>
@@ -1290,6 +1400,7 @@
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Nama</th>
                 <th colspan="3" class="border border-slate-200 px-3 py-1 text-center">Tingkatan TKK</th>
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Ket</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
               <tr>
                 <th class="border border-slate-200 px-2 py-1 text-center">Purwa</th>
@@ -1298,7 +1409,7 @@
               </tr>
             </thead>
             <tbody>
-              ${admData.tkk.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2 font-bold">${r.nama}</td>
@@ -1306,6 +1417,7 @@
                   <td class="border border-slate-200 px-2 py-2 text-center"><div>${r.madyaNama}</div><div class="text-[10px] font-mono text-slate-500">${r.madyaTgl}</div></td>
                   <td class="border border-slate-200 px-2 py-2 text-center"><div>${r.utamaNama}</div><div class="text-[10px] font-mono text-slate-500">${r.utamaTgl}</div></td>
                   <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('tkk', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
@@ -1350,6 +1462,7 @@
           </div>`;
       }
       if (tab === 'logbook') {
+        const { paged } = getAdmTabRows('logbook');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Catatan Peristiwa Penting (Log Book)</h2>
@@ -1357,14 +1470,15 @@
           </div>
           <table class="w-full text-left text-xs border-collapse border border-slate-200">
             <thead class="bg-slate-50 text-slate-700">
-              <tr><th class="border border-slate-200 px-3 py-2 w-36">Waktu</th><th class="border border-slate-200 px-3 py-2">Peristiwa, Ilustrasi, Gambar, Tempelan/Guntingan Berita</th></tr>
+              <tr><th class="border border-slate-200 px-3 py-2 w-36">Waktu</th><th class="border border-slate-200 px-3 py-2">Peristiwa, Ilustrasi, Gambar, Tempelan/Guntingan Berita</th><th class="border border-slate-200 px-2 py-2 text-center w-24">Aksi</th></tr>
             </thead>
             <tbody>
-              ${admData.logbook.map(r => `<tr><td class="border border-slate-200 px-3 py-2 font-semibold">${r.waktu}</td><td class="border border-slate-200 px-3 py-2">${r.peristiwa}</td></tr>`).join('')}
+              ${paged.map(({ item: r, idx }) => `<tr><td class="border border-slate-200 px-3 py-2 font-semibold">${r.waktu}</td><td class="border border-slate-200 px-3 py-2">${r.peristiwa}</td><td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('logbook', idx)}</td></tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'kas') {
+        const { paged } = getAdmTabRows('kas');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Penerimaan & Pengeluaran Uang Gugus Depan</h2>
@@ -1379,22 +1493,25 @@
                 <th class="border border-slate-200 px-3 py-2 text-right">Penerimaan</th>
                 <th class="border border-slate-200 px-3 py-2 text-right">Pengeluaran</th>
                 <th class="border border-slate-200 px-3 py-2">Keterangan</th>
+                <th class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              ${admData.kas.map(r => `
+              ${paged.map(({ item: r, idx }) => `
                 <tr>
                   <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
                   <td class="border border-slate-200 px-3 py-2 font-semibold">${r.uraian}</td>
                   <td class="border border-slate-200 px-3 py-2 font-mono">${r.bukti}</td>
-                  <td class="border border-slate-200 px-3 py-2 text-right text-emerald-700 font-semibold">${r.masuk ? 'Rp ' + r.masuk.toLocaleString('id-ID') : '-'}</td>
-                  <td class="border border-slate-200 px-3 py-2 text-right text-amber-700 font-semibold">${r.keluar ? 'Rp ' + r.keluar.toLocaleString('id-ID') : '-'}</td>
+                  <td class="border border-slate-200 px-3 py-2 text-right text-emerald-700 font-semibold">${r.masuk ? 'Rp ' + Number(r.masuk).toLocaleString('id-ID') : '-'}</td>
+                  <td class="border border-slate-200 px-3 py-2 text-right text-amber-700 font-semibold">${r.keluar ? 'Rp ' + Number(r.keluar).toLocaleString('id-ID') : '-'}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('kas', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'agenda') {
+        const { paged } = getAdmTabRows('agenda');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Agenda (Surat Masuk / Keluar)</h2>
@@ -1409,11 +1526,12 @@
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Lampiran</th>
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Perihal</th>
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Keterangan</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
               <tr><th class="border border-slate-200 px-2 py-1 text-center">Masuk</th><th class="border border-slate-200 px-2 py-1 text-center">Keluar</th></tr>
             </thead>
             <tbody>
-              ${admData.agenda.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
@@ -1422,11 +1540,13 @@
                   <td class="border border-slate-200 px-3 py-2">${r.lampiran}</td>
                   <td class="border border-slate-200 px-3 py-2 font-semibold">${r.perihal}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('agenda', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'ekspedisi') {
+        const { paged } = getAdmTabRows('ekspedisi');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Ekspedisi (Surat Keluar)</h2>
@@ -1442,10 +1562,11 @@
                 <th class="border border-slate-200 px-3 py-2">Tujuan</th>
                 <th class="border border-slate-200 px-3 py-2">Paraf</th>
                 <th class="border border-slate-200 px-3 py-2">Keterangan</th>
+                <th class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              ${admData.ekspedisi.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
@@ -1454,30 +1575,36 @@
                   <td class="border border-slate-200 px-3 py-2">${r.tujuan}</td>
                   <td class="border border-slate-200 px-3 py-2 text-center font-bold text-brand-emerald">${r.paraf}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('ekspedisi', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'notulen') {
+        const { paged } = getAdmTabRows('notulen');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Catatan Rapat (Notulen Rapat)</h2>
             <button onclick="addAdmRow('notulen')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Notulen</button>
           </div>
           <div class="space-y-4">
-            ${admData.notulen.map(r => `
+            ${paged.map(({ item: r, idx }) => `
               <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-2">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 font-medium text-slate-600">
-                  <div><span class="font-bold text-brand-dark">Hari/Tanggal:</span> ${r.tanggal}</div>
-                  <div><span class="font-bold text-brand-dark">Waktu:</span> ${r.waktu}</div>
-                  <div><span class="font-bold text-brand-dark">Pokok Pembicaraan:</span> ${r.pokok}</div>
-                  <div><span class="font-bold text-brand-dark">Pencatat:</span> ${r.pencatat}</div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 font-medium text-slate-600 flex-1">
+                    <div><span class="font-bold text-brand-dark">Hari/Tanggal:</span> ${r.tanggal}</div>
+                    <div><span class="font-bold text-brand-dark">Waktu:</span> ${r.waktu}</div>
+                    <div><span class="font-bold text-brand-dark">Pokok Pembicaraan:</span> ${r.pokok}</div>
+                    <div><span class="font-bold text-brand-dark">Pencatat:</span> ${r.pencatat}</div>
+                  </div>
+                  ${buildAdmActionButtons('notulen', idx)}
                 </div>
                 <div class="p-3 rounded-lg bg-white border border-slate-200 text-slate-700 leading-relaxed">${r.isi}</div>
               </div>`).join('')}
           </div>`;
       }
       if (tab === 'tamu') {
+        const { paged } = getAdmTabRows('tamu');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Tamu Gugus Depan</h2>
@@ -1494,10 +1621,11 @@
                 <th class="border border-slate-200 px-3 py-2">Tujuan</th>
                 <th class="border border-slate-200 px-3 py-2">Saran/Pesan</th>
                 <th class="border border-slate-200 px-2 py-2">Paraf</th>
+                <th class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              ${admData.tamu.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
@@ -1507,11 +1635,13 @@
                   <td class="border border-slate-200 px-3 py-2">${r.tujuan}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.saran}</td>
                   <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.paraf}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('tamu', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'hadir') {
+        const { paged } = getAdmTabRows('hadir');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Daftar Hadir / Absensi, Iuran & Tabungan Regu</h2>
@@ -1528,11 +1658,12 @@
                 <th rowspan="2" class="border border-slate-200 px-2 py-2 text-right">Tunggakan</th>
                 <th rowspan="2" class="border border-slate-200 px-2 py-2 text-right">Tabungan</th>
                 <th rowspan="2" class="border border-slate-200 px-2 py-2">Ket</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
               <tr><th class="border border-slate-200 px-2 py-1 text-center">1</th><th class="border border-slate-200 px-2 py-1 text-center">2</th><th class="border border-slate-200 px-2 py-1 text-center">3</th><th class="border border-slate-200 px-2 py-1 text-center">4</th></tr>
             </thead>
             <tbody>
-              ${admData.hadir.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2 font-semibold">${r.nama}</td>
@@ -1541,15 +1672,17 @@
                   <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.h2}</td>
                   <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.h3}</td>
                   <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.h4}</td>
-                  <td class="border border-slate-200 px-2 py-2 text-right">Rp ${r.iuran.toLocaleString('id-ID')}</td>
-                  <td class="border border-slate-200 px-2 py-2 text-right">Rp ${r.tunggakan.toLocaleString('id-ID')}</td>
-                  <td class="border border-slate-200 px-2 py-2 text-right font-semibold text-brand-emerald">Rp ${r.tabungan.toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-right">Rp ${Number(r.iuran).toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-right">Rp ${Number(r.tunggakan).toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-right font-semibold text-brand-emerald">Rp ${Number(r.tabungan).toLocaleString('id-ID')}</td>
                   <td class="border border-slate-200 px-2 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('hadir', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'mingguan') {
+        const { paged } = getAdmTabRows('mingguan');
         return `
           <div class="mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Program Latihan Mingguan</h2>
@@ -1565,11 +1698,12 @@
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Alat</th>
                 <th rowspan="2" class="border border-slate-200 px-3 py-2">Petugas</th>
                 <th rowspan="2" class="border border-slate-200 px-2 py-2">Ket</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
               <tr><th class="border border-slate-200 px-2 py-1">Kegiatan Pokok</th><th class="border border-slate-200 px-2 py-1">Kegiatan Pengganti</th></tr>
             </thead>
             <tbody>
-              ${admData.mingguan.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2 whitespace-nowrap font-mono">${r.waktu}</td>
@@ -1579,11 +1713,13 @@
                   <td class="border border-slate-200 px-3 py-2">${r.alat}</td>
                   <td class="border border-slate-200 px-3 py-2">${r.petugas}</td>
                   <td class="border border-slate-200 px-2 py-2">${r.ket}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('mingguan', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
       if (tab === 'triwulan') {
+        const { paged } = getAdmTabRows('triwulan');
         return `
           <div class="mb-4">
             <h2 class="text-sm font-bold text-brand-dark uppercase">Program Kegiatan 3 Bulanan (Triwulan)</h2>
@@ -1596,19 +1732,22 @@
                 <th colspan="4" class="border border-slate-200 px-1 py-1 text-center">Juli</th>
                 <th colspan="4" class="border border-slate-200 px-1 py-1 text-center">Agustus</th>
                 <th colspan="4" class="border border-slate-200 px-1 py-1 text-center">September</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
               </tr>
               <tr>${[1,2,3,4,1,2,3,4,1,2,3,4].map(n => `<th class="border border-slate-200 px-1 py-1 text-center w-6">${n}</th>`).join('')}</tr>
             </thead>
             <tbody>
-              ${admData.triwulan.map((r, i) => `
+              ${paged.map(({ item: r, idx }, i) => `
                 <tr>
                   <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                   <td class="border border-slate-200 px-3 py-2 font-medium">${r.materi}</td>
-                  ${Array.from({ length: 12 }, (_, idx) => `<td class="border border-slate-200 px-1 py-2 text-center ${r.aktif.includes(idx + 1) ? 'bg-brand-dark' : ''}"></td>`).join('')}
+                  ${Array.from({ length: 12 }, (_, idx2) => `<td class="border border-slate-200 px-1 py-2 text-center ${r.aktif.includes(idx2 + 1) ? 'bg-brand-dark' : ''}"></td>`).join('')}
+                  <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('triwulan', idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
       }
+      const { paged } = getAdmTabRows('tahunan');
       const bulanNames = ['Jul','Agu','Sep','Okt','Nov','Des','Jan','Feb','Mar','Apr','Mei','Jun'];
       return `
         <div class="mb-4">
@@ -1621,15 +1760,17 @@
               <th class="border border-slate-200 px-3 py-2">Materi</th>
               ${bulanNames.map(b => `<th class="border border-slate-200 px-1 py-2 text-center w-8">${b}</th>`).join('')}
               <th class="border border-slate-200 px-3 py-2">Ket</th>
+              <th class="border border-slate-200 px-2 py-2 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody>
-            ${admData.tahunan.map((r, i) => `
+            ${paged.map(({ item: r, idx }, i) => `
               <tr>
                 <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
                 <td class="border border-slate-200 px-3 py-2 font-medium">${r.materi}</td>
-                ${Array.from({ length: 12 }, (_, idx) => `<td class="border border-slate-200 px-1 py-2 text-center ${r.bulan.includes(idx + 1) ? 'bg-brand-dark' : ''}"></td>`).join('')}
+                ${Array.from({ length: 12 }, (_, idx2) => `<td class="border border-slate-200 px-1 py-2 text-center ${r.bulan.includes(idx2 + 1) ? 'bg-brand-dark' : ''}"></td>`).join('')}
                 <td class="border border-slate-200 px-3 py-2">${r.ket || ''}</td>
+                <td class="border border-slate-200 px-2 py-2 text-center">${buildAdmActionButtons('tahunan', idx)}</td>
               </tr>`).join('')}
           </tbody>
         </table>`;
@@ -1877,19 +2018,21 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${paged.map((g) => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${g.no}</td>
-                    <td class="px-5 py-3.5 font-bold text-slate-800">${g.nama}</td>
-                    <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">${g.jenjang}</span></td>
-                    <td class="px-5 py-3.5 text-slate-600">${g.cabang}</td>
-                    <td class="px-5 py-3.5 font-semibold">${g.anggota}</td>
-                    <td class="px-5 py-3.5">
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${g.status === 'Tervalidasi' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${g.status}</span>
+                    <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5">
+                        ${g.status === 'Menunggu'
+                          ? `<button onclick="validateGudep(${sampleGudep.indexOf(g)})" class="px-2 py-1 rounded-lg bg-emerald-50 text-brand-emerald font-bold hover:bg-emerald-100">Validasi</button>`
+                          : ''}
+                        <button onclick="editMainItem('gudep', ${sampleGudep.indexOf(g)})" class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="deleteMainItem('gudep', ${sampleGudep.indexOf(g)})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
                     </td>
-                    <td class="px-5 py-3.5 text-right">
-                      ${g.status === 'Menunggu'
-                        ? `<button onclick="validateGudep(${sampleGudep.indexOf(g)})" class="text-brand-emerald font-bold hover:underline">Validasi</button>`
-                        : `<span class="text-slate-400">Aktif</span>`}
+                    <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button onclick="openSmartIdModal('${m.nama}', '${m.nta}', '${m.golongan}')" class="px-2 py-1 rounded-lg bg-brand-light text-brand-emerald font-semibold hover:bg-emerald-100">ID</button>
+                        <button onclick="editMainItem('anggota', ${sampleMembers.indexOf(m)})" class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="deleteMainItem('anggota', ${sampleMembers.indexOf(m)})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
                     </td>
                   </tr>
                 `).join('')}
@@ -2246,11 +2389,30 @@
     }
 
     function renderMonevPage() {
+      loadAdmData();
+      const admStats = [
+        { label: 'Daftar Induk', key: 'induk', count: admData.induk.length },
+        { label: 'Inventaris', key: 'inventaris', count: admData.inventaris.length },
+        { label: 'Pencapaian TKU', key: 'tku', count: admData.tku.length },
+        { label: 'Pencapaian TKK', key: 'tkk', count: admData.tkk.length },
+        { label: 'Log Book', key: 'logbook', count: admData.logbook.length },
+        { label: 'Kas Gudep', key: 'kas', count: admData.kas.length },
+        { label: 'Agenda Surat', key: 'agenda', count: admData.agenda.length },
+        { label: 'Ekspedisi Surat', key: 'ekspedisi', count: admData.ekspedisi.length },
+        { label: 'Notulen Rapat', key: 'notulen', count: admData.notulen.length },
+        { label: 'Buku Tamu', key: 'tamu', count: admData.tamu.length },
+        { label: 'Hadir & Tabungan', key: 'hadir', count: admData.hadir.length }
+      ];
+      const totalAdmEntries = admStats.reduce((s, a) => s + a.count, 0);
+      const isSuper = currentRole === 'Superadmin';
       const main = document.getElementById('main-content');
       main.innerHTML = `
-        <div>
-          <h1 class="text-xl font-extrabold text-brand-dark">Monitoring & Evaluasi (Program Tracker)</h1>
-          <p class="text-xs text-slate-500">Pemantauan kinerja SAKO Cabang, Gudep, dan capaian program kerja daerah.</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold text-brand-dark">Monitoring, Kontrol & Analisis Data</h1>
+            <p class="text-xs text-slate-500">Pemantauan kinerja SAKO Cabang, Gudep, serta kontrol langsung data yang diinput Admin Gudep.</p>
+          </div>
+          ${isSuper ? `<span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold self-start">Mode Kontrol Superadmin Aktif</span>` : ''}
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           ${samplePrograms.map(p => `
@@ -2266,6 +2428,27 @@
             </div>
           `).join('')}
         </div>
+
+        ${isSuper ? `
+        <!-- Panel Khusus Superadmin: Monitor & Analisis Input Admin Gudep -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-brand-dark">Kontrol & Analitik Input Admin Gudep (Real-time)</h2>
+              <p class="text-xs text-slate-500">Total <b>${totalAdmEntries}</b> entri data tersimpan di seluruh modul Administrasi Gudep.</p>
+            </div>
+            <button onclick="navigate('adm_gudep')" class="px-3 py-1.5 rounded-xl bg-brand-emerald text-white text-xs font-semibold hover:bg-emerald-800">Buka Administrasi Gudep</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
+            ${admStats.map(s => `
+              <button onclick="openAdmTab('${s.key}')" class="p-3 rounded-xl bg-slate-50 hover:bg-brand-light border border-slate-200 hover:border-emerald-200 text-left transition-all">
+                <div class="text-[11px] text-slate-500">${s.label}</div>
+                <div class="text-lg font-extrabold text-brand-dark mt-0.5">${s.count} <span class="text-[10px] font-medium text-brand-emerald">entri →</span></div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        ` : ''}
       `;
       lucide.createIcons();
     }
@@ -2537,6 +2720,7 @@
                   <th class="px-5 py-3.5">Keterangan</th>
                   <th class="px-5 py-3.5">Jenis</th>
                   <th class="px-5 py-3.5 text-right">Nominal</th>
+                  <th class="px-5 py-3.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -2546,212 +2730,9 @@
                     <td class="px-5 py-3.5 font-bold text-slate-800">${t.ket}</td>
                     <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${t.jenis === 'Masuk' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${t.jenis}</span></td>
                     <td class="px-5 py-3.5 text-right font-mono font-bold ${t.jenis === 'Masuk' ? 'text-brand-emerald' : 'text-amber-600'}">${t.jenis === 'Masuk' ? '+' : '-'} ${fmt(t.nominal)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${buildTablePaginationFooter('keuangan', filtered.length)}
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    function openAddTxModal() {
-      const overlay = document.getElementById('modal-overlay');
-      const content = document.getElementById('modal-content');
-      content.innerHTML = `
-        <form onsubmit="submitNewTx(event)" class="p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-brand-dark text-base">Catat Transaksi Kas</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <div class="space-y-3 text-xs">
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Keterangan</label>
-              <input id="tx-ket" required type="text" placeholder="Contoh: Donasi Kegiatan Kemah" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">Jenis</label>
-                <select id="tx-jenis" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald">
-                  <option value="Masuk">Pemasukan</option>
-                  <option value="Keluar">Pengeluaran</option>
-                </select>
-              </div>
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
-                <input id="tx-nominal" required type="number" min="1000" value="500000" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-              </div>
-            </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-emerald text-white text-xs font-semibold hover:bg-emerald-800">Simpan Transaksi</button>
-          </div>
-        </form>
-      `;
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function submitNewTx(e) {
-      e.preventDefault();
-      const ket = document.getElementById('tx-ket').value;
-      const jenis = document.getElementById('tx-jenis').value;
-      const nominal = parseInt(document.getElementById('tx-nominal').value, 10) || 0;
-      sampleTransactions.unshift({ tanggal: '24 Des 2026', ket, jenis, nominal });
-      logActivity(`Mencatat transaksi kas (${jenis}): ${ket}`);
-      closeModal();
-      renderKeuanganPage();
-      showToast('Transaksi berhasil dicatat & saldo diperbarui!', 'success');
-    }
-
-    function renderLaporanPage() {
-      const q = (tableState.laporan.search || '').toLowerCase();
-      const filtered = sampleDocuments.filter(doc => doc.nomor.toLowerCase().includes(q) || doc.perihal.toLowerCase().includes(q) || doc.jenis.toLowerCase().includes(q));
-      const st = tableState.laporan;
-      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
-      const main = document.getElementById('main-content');
-      main.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl font-extrabold text-brand-dark">Laporan, Persuratan & Arsip</h1>
-            <p class="text-xs text-slate-500">Surat masuk/keluar, SK, undangan, LPJ, dan arsip digital terpusat.</p>
-          </div>
-          <button onclick="openAddLetterModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-emerald text-white text-xs font-semibold shadow-sm hover:bg-emerald-800 transition-all self-start">
-            <i data-lucide="file-plus" class="w-4 h-4"></i> Buat Surat (E-Letter)
-          </button>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          ${buildTableToolbar('laporan', filtered.length, true)}
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-semibold">
-                <tr>
-                  <th class="px-5 py-3.5">Nomor Dokumen</th>
-                  <th class="px-5 py-3.5">Perihal</th>
-                  <th class="px-5 py-3.5">Jenis</th>
-                  <th class="px-5 py-3.5">Tanggal</th>
-                  <th class="px-5 py-3.5">Status</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${paged.map(doc => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${doc.nomor}</td>
-                    <td class="px-5 py-3.5 font-bold text-slate-800">${doc.perihal}</td>
-                    <td class="px-5 py-3.5 text-slate-600">${doc.jenis}</td>
-                    <td class="px-5 py-3.5 text-slate-500">${doc.tanggal}</td>
-                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${doc.status}</span></td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${buildTablePaginationFooter('laporan', filtered.length)}
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    function openAddLetterModal() {
-      const overlay = document.getElementById('modal-overlay');
-      const content = document.getElementById('modal-content');
-      content.innerHTML = `
-        <form onsubmit="submitNewLetter(event)" class="p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-brand-dark text-base">Buat Surat Otomatis (E-Letter)</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <div class="space-y-3 text-xs">
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Perihal Surat</label>
-              <input id="l-perihal" required type="text" placeholder="Contoh: Undangan Rapat Koordinasi Cabang" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Jenis Dokumen</label>
-              <select id="l-jenis" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald">
-                <option>Surat Keluar</option>
-                <option>Surat Keputusan</option>
-                <option>Laporan</option>
-              </select>
-            </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-emerald text-white text-xs font-semibold hover:bg-emerald-800">Terbitkan Surat</button>
-          </div>
-        </form>
-      `;
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function submitNewLetter(e) {
-      e.preventDefault();
-      const num = Math.floor(100 + Math.random() * 899);
-      const perihal = document.getElementById('l-perihal').value;
-      sampleDocuments.unshift({
-        nomor: `${num}/SAKO-LPG/XII/2026`,
-        perihal,
-        jenis: document.getElementById('l-jenis').value,
-        tanggal: '24 Des 2026',
-        status: 'Terkirim'
-      });
-      logActivity(`Menerbitkan surat (E-Letter): ${perihal}`);
-      closeModal();
-      renderLaporanPage();
-      showToast('Surat baru berhasil dibuat & tersimpan di arsip!', 'success');
-    }
-
-    function renderPengaturanPage() {
-      const isSuper = currentRole === 'Superadmin';
-      const main = document.getElementById('main-content');
-      main.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl font-extrabold text-brand-dark">Multi-User, RBAC, Menu & Cloud Sync</h1>
-            <p class="text-xs text-slate-500">Kelola akun Superadmin, Admin Sakocab, Admin Gudep, menu samping dinamis, dan integrasi GitHub + Firebase Gratis.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 self-start">
-            ${isSuper ? `<button onclick="openAddUserModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-emerald hover:bg-emerald-800 text-white text-xs font-semibold"><i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Akun</button>` : ''}
-            ${isSuper ? `<button onclick="openAddMenuModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-dark hover:bg-slate-800 text-white text-xs font-semibold"><i data-lucide="plus-square" class="w-4 h-4"></i> Tambah Menu Samping</button>` : ''}
-            <button onclick="resetDemoData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset</button>
-          </div>
-        </div>
-
-        <!-- Manajemen Multi-Akun -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 text-xs">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-brand-dark">Daftar Akun Pengguna (Multi-User)</h2>
-            <span class="px-2.5 py-0.5 rounded-full bg-brand-light text-brand-emerald font-semibold">${window.simatUsers.length} Akun</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                <tr>
-                  <th class="px-3 py-2.5">Nama</th>
-                  <th class="px-3 py-2.5">Email</th>
-                  <th class="px-3 py-2.5">Role / Peran</th>
-                  <th class="px-3 py-2.5">Wilayah / Gudep</th>
-                  <th class="px-3 py-2.5 text-right">Aksi (Superadmin)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${window.simatUsers.map((u, idx) => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-3 py-2.5 font-bold text-slate-800">${u.nama}</td>
-                    <td class="px-3 py-2.5 font-mono text-slate-600">${u.email}</td>
-                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full font-semibold ${u.role === 'Superadmin' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">${u.role}</span></td>
-                    <td class="px-3 py-2.5 text-slate-600">${u.wilayah}</td>
-                    <td class="px-3 py-2.5 text-right space-x-2 whitespace-nowrap">
-                      ${isSuper ? `
-                        <button onclick="resetUserPassword(${idx})" class="text-amber-600 hover:underline font-semibold">Reset PW</button>
-                        ${u.role !== 'Superadmin' ? `<button onclick="deleteUserAccount(${idx})" class="text-red-500 hover:underline font-semibold">Hapus</button>` : ''}
-                      ` : `<span class="text-slate-400">-</span>`}
+                    <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                      <button onclick="editMainItem('keuangan', ${sampleTransactions.indexOf(t)})" class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 mr-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                      <button onclick="deleteMainItem('keuangan', ${sampleTransactions.indexOf(t)})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </td>
                   </tr>
                 `).join('')}
@@ -2797,24 +2778,24 @@
               <thead class="bg-slate-50 text-slate-700">
                 <tr>
                   <th class="border border-slate-200 px-3 py-2">Menu / Fitur Portal</th>
-                  <th class="border border-slate-200 px-3 py-2 text-center">Superadmin</th>
-                  <th class="border border-slate-200 px-3 py-2 text-center">Admin Sakocab</th>
-                  <th class="border border-slate-200 px-3 py-2 text-center">Admin Gudep</th>
+                  <th class="px-5 py-3.5">Status</th>
+                  <th class="px-5 py-3.5 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody>
-                ${ALL_MENUS.map(m => {
-                  const sChecked = true;
-                  const cChecked = (window.rolePermissions['Admin Sakocab'] || []).includes(m.id);
-                  const gChecked = (window.rolePermissions['Admin Gudep'] || []).includes(m.id);
-                  return `
-                    <tr class="hover:bg-slate-50">
-                      <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-700">${m.label}</td>
-                      <td class="border border-slate-200 px-3 py-2 text-center"><input type="checkbox" checked disabled class="w-4 h-4 accent-emerald-700 opacity-60" /></td>
-                      <td class="border border-slate-200 px-3 py-2 text-center"><input type="checkbox" ${cChecked ? 'checked' : ''} onchange="toggleRolePermission('Admin Sakocab', '${m.id}')" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>
-                      <td class="border border-slate-200 px-3 py-2 text-center"><input type="checkbox" ${gChecked ? 'checked' : ''} onchange="toggleRolePermission('Admin Gudep', '${m.id}')" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>
-                    </tr>`;
-                }).join('')}
+              <tbody class="divide-y divide-slate-100">
+                ${paged.map(doc => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${doc.nomor}</td>
+                    <td class="px-5 py-3.5 font-bold text-slate-800">${doc.perihal}</td>
+                    <td class="px-5 py-3.5 text-slate-600">${doc.jenis}</td>
+                    <td class="px-5 py-3.5 text-slate-500">${doc.tanggal}</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${doc.status}</span></td>
+                    <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                      <button onclick="editMainItem('laporan', ${sampleDocuments.indexOf(doc)})" class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 mr-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                      <button onclick="deleteMainItem('laporan', ${sampleDocuments.indexOf(doc)})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </td>
+                  </tr>
+                `).join('')}
               </tbody>
             </table>
           </div>
@@ -3113,25 +3094,118 @@
         sampleGudep.forEach(g => rows.push([g.no, g.nama, g.jenjang, g.cabang, g.anggota, g.status]));
       } else if (type === 'anggota') {
         filename = 'data_anggota_simat.csv';
-        rows = [['NTA SIMAT', 'Nama', 'Golongan', 'Pangkalan', 'Cabang', 'SKU/Kursus', 'Status']];
+        rows = [['NTA SIMAT', 'Nama Lengkap', 'Golongan', 'Pangkalan', 'SAKO Cabang', 'SKU/Kursus', 'Status']];
         sampleMembers.forEach(m => rows.push([m.nta, m.nama, m.golongan, m.pangkalan, m.cabang, m.sku, m.status]));
       }
-      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      if (!rows.length) {
+        showToast('Tidak ada data untuk diekspor.', 'info');
+        return;
+      }
+      const csvContent = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast(`Berhasil mengunduh ${filename}`, 'success');
+      showToast(`File ${filename} berhasil diunduh!`, 'success');
     }
 
-    // ===================== TEMA WARNA DINAMIS & SAPAAN WAKTU =====================
+    // ===================== UNIVERSAL EDIT & DELETE (TABEL UTAMA) =====================
+    function getMainListRef(type) {
+      if (type === 'gudep') return sampleGudep;
+      if (type === 'anggota') return sampleMembers;
+      if (type === 'keuangan') return sampleTransactions;
+      if (type === 'laporan') return sampleDocuments;
+      return null;
+    }
+
+    function editMainItem(type, idx) {
+      const list = getMainListRef(type);
+      if (!list || !list[idx]) return;
+      const row = list[idx];
+      const fields = Object.keys(row);
+      const overlay = document.getElementById('modal-overlay');
+      const content = document.getElementById('modal-content');
+      content.innerHTML = `
+        <form onsubmit="submitEditMainItem(event, '${type}', ${idx})" class="p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-brand-dark text-base uppercase">Edit Data ${type}</h3>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-2.5 text-xs max-h-80 overflow-y-auto pr-1">
+            ${fields.map(k => `
+              <div>
+                <label class="block font-semibold text-slate-700 capitalize mb-1">${k}</label>
+                <input name="${k}" type="${typeof row[k] === 'number' ? 'number' : 'text'}" value="${String(row[k] ?? '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-emerald text-white text-xs font-semibold hover:bg-emerald-800">Simpan Perubahan</button>
+          </div>
+        </form>
+      `;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function submitEditMainItem(e, type, idx) {
+      e.preventDefault();
+      const list = getMainListRef(type);
+      const row = list?.[idx];
+      if (!row) return;
+      const fd = new FormData(e.target);
+      fd.forEach((val, key) => {
+        if (typeof row[key] === 'number') row[key] = parseFloat(val) || 0;
+        else row[key] = val;
+      });
+      saveData();
+      logActivity(`Mengedit data pada tabel ${type}`);
+      closeModal();
+      if (type === 'gudep') renderGudepPage();
+      if (type === 'anggota') renderKeanggotaanPage();
+      if (type === 'keuangan') renderKeuanganPage();
+      if (type === 'laporan') renderLaporanPage();
+      showToast(`Data ${type} berhasil diperbarui!`, 'success');
+    }
+
+    function deleteMainItem(type, idx) {
+      const list = getMainListRef(type);
+      if (!list || !list[idx]) return;
+      list.splice(idx, 1);
+      saveData();
+      logActivity(`Menghapus data pada tabel ${type}`);
+      if (type === 'gudep') renderGudepPage();
+      if (type === 'anggota') renderKeanggotaanPage();
+      if (type === 'keuangan') renderKeuanganPage();
+      if (type === 'laporan') renderLaporanPage();
+      showToast(`Data ${type} berhasil dihapus!`, 'info');
+    }
+
+    // ===================== TEMA KUSTOM & SAPAAN LOGIN =====================
     const THEME_STORAGE_KEY = 'simat_custom_theme_v1';
     function getThemeColor(varName, fallback) {
-      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || fallback;
+      const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      return val || fallback;
     }
+
+    function loadCustomTheme() {
+      try {
+        const raw = localStorage.getItem(THEME_STORAGE_KEY);
+        if (!raw) return;
+        const theme = JSON.parse(raw);
+        if (theme.dark) document.documentElement.style.setProperty('--brand-dark', theme.dark);
+        if (theme.emerald) document.documentElement.style.setProperty('--brand-emerald', theme.emerald);
+        if (theme.light) document.documentElement.style.setProperty('--brand-light', theme.light);
+      } catch (e) {}
+    }
+
     function applyCustomTheme() {
       const dark = document.getElementById('theme-dark')?.value || '#0A2E26';
       const emerald = document.getElementById('theme-emerald')?.value || '#0F6B4E';
@@ -3139,52 +3213,182 @@
       document.documentElement.style.setProperty('--brand-dark', dark);
       document.documentElement.style.setProperty('--brand-emerald', emerald);
       document.documentElement.style.setProperty('--brand-light', light);
-      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ dark, emerald, light }));
-      showToast('Tema warna portal berhasil diperbarui!', 'success');
-    }
-    function loadCustomTheme() {
       try {
-        const raw = localStorage.getItem(THEME_STORAGE_KEY);
-        if (!raw) return;
-        const { dark, emerald, light } = JSON.parse(raw);
-        if (dark) document.documentElement.style.setProperty('--brand-dark', dark);
-        if (emerald) document.documentElement.style.setProperty('--brand-emerald', emerald);
-        if (light) document.documentElement.style.setProperty('--brand-light', light);
+        localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ dark, emerald, light }));
       } catch (e) {}
+      showToast('Tema warna berhasil diperbarui!', 'success');
     }
+
     function resetCustomTheme() {
       localStorage.removeItem(THEME_STORAGE_KEY);
       document.documentElement.style.setProperty('--brand-dark', '#0A2E26');
       document.documentElement.style.setProperty('--brand-emerald', '#0F6B4E');
       document.documentElement.style.setProperty('--brand-light', '#E8F5EF');
-      renderPengaturanPage();
-      showToast('Tema warna dikembalikan ke bawaan Sako.', 'info');
+      if (typeof renderPengaturanPage === 'function' && currentPage === 'pengaturan') renderPengaturanPage();
+      showToast('Tema warna dikembalikan ke default.', 'info');
     }
 
-    const SCOUT_QUOTES = [
-      'Satyaku Kudarmakan, Darmaku Kubaktikan — terus bergerak menebar manfaat.',
-      'Pandu sejati selalu siap sedia dalam segala situasi dan tetap rendah hati.',
-      'Alam adalah guru terbaik bagi jiwa-jiwa yang tangguh dan mandiri.',
-      'Satu langkah kecil dalam kebaikan lebih berarti daripada seribu rencana.',
-      'Disiplin, berani, dan setia adalah kompas utama seorang Pramuka SIT.',
-      'Pemimpin besar lahir dari latihan yang tekun dan ukhuwah yang kuat.',
-      'Jaga shalat, jaga akhlak, dan jadilah pelopor kebaikan di mana pun berada.',
-      'Berpetualang melatih fisik, berdzikir menguatkan jiwa.'
-    ];
     function updateGreetingAndQuote() {
+      const greetEl = document.getElementById('dynamic-greeting');
+      const clockEl = document.getElementById('dynamic-clock');
+      const iconEl = document.getElementById('greeting-icon');
       const now = new Date();
       const hour = now.getHours();
-      let greeting = 'Selamat Malam, Pandu Hebat!';
-      if (hour >= 4 && hour < 11) greeting = 'Selamat Pagi, Pandu Hebat!';
-      else if (hour >= 11 && hour < 15) greeting = 'Selamat Siang, Pandu Tangguh!';
-      else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore, Pandu Sejati!';
-
-      const greetEl = document.getElementById('dynamic-greeting');
-      const quoteEl = document.getElementById('dynamic-quote');
-      const clockEl = document.getElementById('dynamic-clock');
-      if (greetEl) greetEl.textContent = greeting;
-      if (quoteEl) quoteEl.textContent = `"${SCOUT_QUOTES[hour % SCOUT_QUOTES.length]}"`;
+      let greet = 'Selamat Malam, Pandu Hebat!';
+      let icon = 'moon';
+      if (hour >= 4 && hour < 11) { greet = 'Selamat Pagi, Pandu Hebat!'; icon = 'sun'; }
+      else if (hour >= 11 && hour < 15) { greet = 'Selamat Siang, Pandu Hebat!'; icon = 'sun'; }
+      else if (hour >= 15 && hour < 18) { greet = 'Selamat Sore, Pandu Hebat!'; icon = 'sunset'; }
+      if (greetEl) greetEl.textContent = greet;
       if (clockEl) clockEl.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+      if (iconEl) iconEl.setAttribute('data-lucide', icon);
+    }
+
+    // ===================== HALAMAN LAPORAN & PENGATURAN =====================
+    function renderLaporanPage() {
+      const q = (tableState.laporan.search || '').toLowerCase();
+      const filtered = sampleDocuments.filter(d =>
+        d.nomor.toLowerCase().includes(q) ||
+        d.perihal.toLowerCase().includes(q) ||
+        d.jenis.toLowerCase().includes(q)
+      );
+      const st = tableState.laporan;
+      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
+      const main = document.getElementById('main-content');
+      main.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold text-brand-dark">Laporan, Arsip & E-Letter</h1>
+            <p class="text-xs text-slate-500">Arsip surat keluar, surat keputusan, dan laporan kegiatan resmi SAKO Pramuka SIT Lampung.</p>
+          </div>
+          <button onclick="showToast('Fitur buat E-Letter baru segera hadir.', 'info')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-emerald text-white text-xs font-semibold shadow-sm hover:bg-emerald-800 self-start">
+            <i data-lucide="file-plus" class="w-4 h-4"></i> Buat Surat Baru
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${buildTableToolbar('laporan', filtered.length, true)}
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-semibold">
+                <tr>
+                  <th class="px-5 py-3.5">Nomor Dokumen</th>
+                  <th class="px-5 py-3.5">Perihal</th>
+                  <th class="px-5 py-3.5">Jenis</th>
+                  <th class="px-5 py-3.5">Tanggal</th>
+                  <th class="px-5 py-3.5">Status</th>
+                  <th class="px-5 py-3.5 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${paged.map(doc => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${doc.nomor}</td>
+                    <td class="px-5 py-3.5 font-bold text-slate-800">${doc.perihal}</td>
+                    <td class="px-5 py-3.5 text-slate-600">${doc.jenis}</td>
+                    <td class="px-5 py-3.5 text-slate-500">${doc.tanggal}</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${doc.status}</span></td>
+                    <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                      <button onclick="editMainItem('laporan', ${sampleDocuments.indexOf(doc)})" class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 mr-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                      <button onclick="deleteMainItem('laporan', ${sampleDocuments.indexOf(doc)})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </td>
+                  </tr>
+                `).join('')}
+                ${paged.length === 0 ? `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Tidak ada dokumen yang sesuai pencarian.</td></tr>` : ''}
+              </tbody>
+            </table>
+          </div>
+          ${buildTablePaginationFooter('laporan', filtered.length)}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function renderPengaturanPage() {
+      const isSuper = currentRole === 'Superadmin';
+      const main = document.getElementById('main-content');
+      main.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold text-brand-dark">Pengaturan, Akun & RBAC</h1>
+            <p class="text-xs text-slate-500">Kelola akun pengguna, hak akses menu, tema portal, dan sinkronisasi cloud.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start">
+            ${isSuper ? `<button onclick="openAddUserModal()" class="px-3.5 py-2 rounded-xl bg-brand-emerald text-white text-xs font-semibold hover:bg-emerald-800">+ Tambah Akun</button>` : ''}
+            ${isSuper ? `<button onclick="openAddMenuModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-brand-dark text-xs font-semibold hover:bg-slate-50">+ Tambah Menu Samping</button>` : ''}
+            <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-semibold hover:bg-red-100">Reset Data Demo</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 font-bold text-sm text-brand-dark">Daftar Akun Pengguna</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-semibold">
+                <tr>
+                  <th class="px-5 py-3">Nama</th>
+                  <th class="px-5 py-3">Email</th>
+                  <th class="px-5 py-3">Role</th>
+                  <th class="px-5 py-3">Wilayah</th>
+                  <th class="px-5 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${window.simatUsers.map((u, i) => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="px-5 py-3 font-bold text-slate-800">${u.nama}</td>
+                    <td class="px-5 py-3 text-slate-600">${u.email}</td>
+                    <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full bg-brand-light text-brand-emerald font-semibold">${u.role}</span></td>
+                    <td class="px-5 py-3 text-slate-600">${u.wilayah}</td>
+                    <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+                      ${isSuper ? `<button onclick="resetUserPassword(${i})" class="text-amber-600 font-semibold hover:underline">Reset</button>` : ''}
+                      ${isSuper && u.role !== 'Superadmin' ? `<button onclick="deleteUserAccount(${i})" class="text-red-500 font-semibold hover:underline">Hapus</button>` : ''}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${isSuper ? `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-brand-dark">Kustomisasi Tema & Warna Portal (Superadmin)</h2>
+              <p class="text-[11px] text-slate-500">Sesuaikan warna tampilan dengan identitas Logo Sako.</p>
+            </div>
+            <button onclick="resetCustomTheme()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Reset Default</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Warna Utama</span>
+              <input type="color" id="theme-dark" value="${getThemeColor('--brand-dark', '#0A2E26')}" onchange="applyCustomTheme()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Warna Aksen</span>
+              <input type="color" id="theme-emerald" value="${getThemeColor('--brand-emerald', '#0F6B4E')}" onchange="applyCustomTheme()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Warna Latar Lembut</span>
+              <input type="color" id="theme-light" value="${getThemeColor('--brand-light', '#E8F5EF')}" onchange="applyCustomTheme()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+          </div>
+        </div>
+        ` : ''}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 text-xs">
+          <h2 class="text-sm font-bold text-brand-dark">Audit Log Aktivitas Terbaru</h2>
+          <div class="space-y-2 max-h-64 overflow-y-auto">
+            ${auditLogs.map(log => `
+              <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div><span class="font-bold text-brand-dark">${log.aktor}:</span> <span class="text-slate-700">${log.aksi}</span></div>
+                <span class="text-[10px] text-slate-400 shrink-0">${log.waktu}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
     }
 
     // Init
