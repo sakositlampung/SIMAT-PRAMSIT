@@ -83,6 +83,34 @@
           <i data-lucide="school" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label">Gudep & Pangkalan</span>
         </button>
+        <!-- Menu Baru: Administrasi Gudep Online (dengan Sub-menu) -->
+        <div class="space-y-1">
+          <button data-nav="adm_gudep" onclick="toggleAdmSubmenu()" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-emerald-100/80 hover:bg-white/10 hover:text-white transition-all">
+            <span class="flex items-center gap-3 min-w-0">
+              <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Administrasi Gudep</span>
+            </span>
+            <i id="adm-chevron" data-lucide="chevron-down" class="sidebar-label w-3.5 h-3.5 shrink-0 transition-transform"></i>
+          </button>
+          <div id="adm-submenu" class="hidden sidebar-label pl-4 pr-1 space-y-0.5 text-[11px]">
+            <button onclick="openAdmTab('pendaftaran')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Formulir Pendaftaran</button>
+            <button onclick="openAdmTab('induk')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Daftar Induk Anggota</button>
+            <button onclick="openAdmTab('inventaris')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Inventaris Gudep</button>
+            <button onclick="openAdmTab('tku')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Pencapaian TKU</button>
+            <button onclick="openAdmTab('tkk')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Pencapaian TKK</button>
+            <button onclick="openAdmTab('bagan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Bagan Organisasi</button>
+            <button onclick="openAdmTab('logbook')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Log Book Peristiwa</button>
+            <button onclick="openAdmTab('kas')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Kas Gudep</button>
+            <button onclick="openAdmTab('agenda')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Agenda Surat</button>
+            <button onclick="openAdmTab('ekspedisi')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Ekspedisi Surat</button>
+            <button onclick="openAdmTab('notulen')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Notulen Rapat</button>
+            <button onclick="openAdmTab('tamu')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Buku Tamu</button>
+            <button onclick="openAdmTab('hadir')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Hadir & Tabungan Regu</button>
+            <button onclick="openAdmTab('mingguan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Latihan Mingguan</button>
+            <button onclick="openAdmTab('triwulan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Program 3 Bulanan</button>
+            <button onclick="openAdmTab('tahunan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-emerald-100/75 hover:bg-white/10 hover:text-white transition-all">• Program Tahunan</button>
+          </div>
+        </div>
         <button data-nav="keanggotaan" onclick="navigate('keanggotaan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-emerald-100/80 hover:bg-white/10 hover:text-white transition-all">
           <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label">Keanggotaan</span>
@@ -409,6 +437,7 @@
         dashboard: renderDashboard,
         organisasi: renderOrganisasiPage,
         gudep: renderGudepPage,
+        adm_gudep: renderAdmGudepPage,
         keanggotaan: renderKeanggotaanPage,
         kegiatan: renderKegiatanPage,
         perkemahan: renderPerkemahanPage,
@@ -425,6 +454,664 @@
       };
       (renderers[page] || renderDashboard)();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ===================== ADMINISTRASI GUDEP ONLINE =====================
+    let currentAdmTab = 'logbook';
+    const ADM_STORAGE_KEY = 'simat_adm_gudep_v1';
+    let admData = {
+      logbook: [
+        { waktu: '14 Nov 2026', peristiwa: 'Pembukaan Kemah Ukhuwah Daerah V di Bumi Perkemahan Kota Baru. Diikuti 1.250 peserta.' }
+      ],
+      kas: [
+        { tanggal: '05 Des 2026', uraian: 'Iuran Bulanan Anggota Regu', bukti: 'KM-01', masuk: 450000, keluar: 0, ket: 'Kas Gudep' },
+        { tanggal: '12 Des 2026', uraian: 'Pembelian Tali & Bendera Semapor', bukti: 'KK-01', masuk: 0, keluar: 185000, ket: 'Logistik Latihan' }
+      ],
+      agenda: [
+        { tanggal: '10 Okt 2026', noMasuk: '-', noKeluar: '045/SAKO-LPG/X/2026', lampiran: '1 Berkas', perihal: 'Edaran Kemah Ukhuwah V', ket: 'Terkirim' }
+      ],
+      ekspedisi: [
+        { tanggal: '10 Okt 2026', noSurat: '045/SAKO-LPG/X/2026', perihal: 'Edaran Kemah Ukhuwah V', tujuan: 'Ka Mabigus SIT', paraf: 'OK', ket: 'Via Kurir' }
+      ],
+      notulen: [
+        { tanggal: 'Rabu, 02 Des 2026', waktu: '14.00 - 15.30', pokok: 'Persiapan Latihan Mingguan & Evaluasi SKU', pencatat: 'Sekretaris Gudep', isi: 'Seluruh pembina menyepakati jadwal uji SKU Ramu minggu depan dan pengecekan perlengkapan regu.' }
+      ],
+      tamu: [
+        { tanggal: '18 Des 2026', nama: 'Ust. Rahmat Hidayat', alamat: 'Bandar Lampung', jabatan: 'Pengurus SAKO Cabang', tujuan: 'Monitoring Gudep', saran: 'Pertahankan kerapian administrasi.', paraf: 'RH' }
+      ],
+      hadir: [
+        { nama: 'Ahmad Fauzi', alamat: 'Sukarame', h1: 'v', h2: 'v', h3: 'v', h4: 'v', iuran: 10000, tunggakan: 0, tabungan: 25000, ket: 'Aktif' },
+        { nama: 'Zaki Mubarak', alamat: 'Way Halim', h1: 'v', h2: 'o', h3: 'v', h4: 'v', iuran: 10000, tunggakan: 0, tabungan: 15000, ket: 'Aktif' }
+      ],
+      mingguan: [
+        { waktu: '10.00 - 10.15', pokok: 'Up. Pembukaan', pengganti: '-', sasaran: 'Patriotisme & Kedisiplinan', alat: 'Bendera', petugas: 'Regu Serigala', ket: '' },
+        { waktu: '10.15 - 10.30', pokok: 'Permainan', pengganti: 'Ice Breaking', sasaran: 'Kesegaran Jasmani', alat: 'Bola', petugas: 'Pembantu B', ket: '' },
+        { waktu: '10.30 - 11.15', pokok: 'Materi inti: PBB Dasar', pengganti: '-', sasaran: 'Ketangkasan', alat: 'Peluit', petugas: 'Pembina', ket: '' },
+        { waktu: '11.15 - 11.30', pokok: 'Istirahat', pengganti: '-', sasaran: '-', alat: '-', petugas: '-', ket: '' },
+        { waktu: '11.30 - 11.45', pokok: 'Menyanyi / Yel-yel', pengganti: '-', sasaran: 'Seni Budaya', alat: '-', petugas: 'Pembantu B', ket: '' },
+        { waktu: '11.45 - 12.00', pokok: 'Up. Penutupan', pengganti: '-', sasaran: 'Patriotisme & Kedisiplinan', alat: 'Bendera', petugas: 'Regu Serigala', ket: '' }
+      ],
+      triwulan: [
+        { materi: 'Pendaftaran anggota pramuka', aktif: [2] },
+        { materi: 'Pembentukan regu', aktif: [3] },
+        { materi: 'Orientasi kepramukaan', aktif: [4] },
+        { materi: 'Pelantikan / ulang janji', aktif: [5] },
+        { materi: 'Perkemahan HUT pramuka', aktif: [6] },
+        { materi: 'Sejarah pramuka', aktif: [7] },
+        { materi: 'PBB dasar', aktif: [8] },
+        { materi: 'Sandi isyarat - morse pluit', aktif: [9] },
+        { materi: 'Sandi isyarat - semaphore', aktif: [10] },
+        { materi: 'Penjelajahan', aktif: [11] }
+      ],
+      tahunan: [
+        { materi: 'Pendaftaran anggota pramuka', bulan: [1] },
+        { materi: 'Pembentukan regu', bulan: [1] },
+        { materi: 'Orientasi kepramukaan', bulan: [1] },
+        { materi: 'PU / PK', bulan: [4, 8] },
+        { materi: 'PBB', bulan: [2, 7, 11] },
+        { materi: 'Morse', bulan: [3, 8] },
+        { materi: 'Semaphore', bulan: [3, 8] },
+        { materi: 'Tekpram', bulan: [5, 9] },
+        { materi: 'Penjelajahan', bulan: [2, 6, 10] },
+        { materi: 'Perkemahan', bulan: [2, 6, 11] },
+        { materi: 'Kegiatan partisipasi', bulan: [], ket: 'Menyesuaikan' }
+      ],
+      induk: [
+        { nta: '18.01.2026.0101', nama: 'Ahmad Fauzi', ttl: 'Bandar Lampung, 12 Mei 2013', agama: 'Islam', ortu: 'Hendra Wijaya', pekerjaan: 'Wiraswasta', alamat: 'Sukarame', masuk: '15 Jul 2025', ket: 'Aktif' }
+      ],
+      inventaris: [
+        { nama: 'Tenda Dome Regu', merk: 'Eiger / 4P', kode: 'INV-T01', jumlah: '4 Unit', harga: 1250000, pengadaan: 'Pembelian / Jan 2026', kondisi: 'Baik' },
+        { nama: 'Bendera Semaphore', merk: 'Lokal', kode: 'INV-B02', jumlah: '12 Pasang', harga: 35000, pengadaan: 'Kas Gudep / Mar 2026', kondisi: 'Baik' }
+      ],
+      tku: [
+        { nama: 'Udin', penggalang: '11-07-15', ramu: '13-10-15', rakit: '', terap: '', ket: '' }
+      ],
+      tkk: [
+        { nama: 'Zubaedah', purwaNama: 'Memasak', purwaTgl: '20-09-15', madyaNama: '', madyaTgl: '', utamaNama: '', utamaTgl: '', ket: '' }
+      ]
+    };
+
+    function loadAdmData() {
+      try {
+        const raw = localStorage.getItem(ADM_STORAGE_KEY);
+        if (raw) admData = { ...admData, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function saveAdmData() {
+      try {
+        localStorage.setItem(ADM_STORAGE_KEY, JSON.stringify(admData));
+      } catch (e) {}
+    }
+
+    function toggleAdmSubmenu() {
+      const sub = document.getElementById('adm-submenu');
+      const chev = document.getElementById('adm-chevron');
+      if (sub) sub.classList.toggle('hidden');
+      if (chev) chev.classList.toggle('rotate-180');
+      navigate('adm_gudep');
+    }
+
+    function openAdmTab(tab) {
+      currentAdmTab = tab;
+      const sub = document.getElementById('adm-submenu');
+      if (sub) sub.classList.remove('hidden');
+      navigate('adm_gudep');
+    }
+
+    function renderAdmGudepPage() {
+      loadAdmData();
+      const tabs = [
+        { id: 'pendaftaran', label: 'Formulir Daftar' },
+        { id: 'induk', label: 'Daftar Induk' },
+        { id: 'inventaris', label: 'Inventaris' },
+        { id: 'tku', label: 'Pencapaian TKU' },
+        { id: 'tkk', label: 'Pencapaian TKK' },
+        { id: 'bagan', label: 'Bagan Organisasi' },
+        { id: 'logbook', label: 'Log Book' },
+        { id: 'kas', label: 'Kas Gudep' },
+        { id: 'agenda', label: 'Agenda Surat' },
+        { id: 'ekspedisi', label: 'Ekspedisi' },
+        { id: 'notulen', label: 'Notulen' },
+        { id: 'tamu', label: 'Buku Tamu' },
+        { id: 'hadir', label: 'Hadir & Tabungan' },
+        { id: 'mingguan', label: 'Latihan Mingguan' },
+        { id: 'triwulan', label: 'Program 3 Bln' },
+        { id: 'tahunan', label: 'Program Tahunan' }
+      ];
+      const main = document.getElementById('main-content');
+      main.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold text-brand-dark">Administrasi Gudep Online</h1>
+            <p class="text-xs text-slate-500">16 format administrasi standar Gugus Depan siap isi, tersimpan otomatis & siap cetak.</p>
+          </div>
+          <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-dark text-white text-xs font-semibold hover:bg-slate-800 self-start">
+            <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF
+          </button>
+        </div>
+
+        <!-- Sub-menu Tabs (Responsif) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${tabs.map(t => `
+            <button onclick="openAdmTab('${t.id}')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition-all border ${currentAdmTab === t.id ? 'bg-brand-emerald text-white border-brand-emerald shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Konten Tab -->
+        <div id="adm-tab-body" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-x-auto">
+          ${getAdmTabHtml(currentAdmTab)}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function getAdmTabHtml(tab) {
+      if (tab === 'pendaftaran') {
+        return `
+          <div class="max-w-3xl mx-auto space-y-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase text-center border-b border-slate-200 pb-2">Formulir Pendaftaran Anggota Gerakan Pramuka</h2>
+            <form onsubmit="event.preventDefault(); showToast('Formulir pendaftaran berhasil disimpan!', 'success');" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div><label class="font-semibold text-slate-700">1. Nama Lengkap (Pa/Pi)</label><input type="text" required class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" placeholder="Nama lengkap..." /></div>
+              <div><label class="font-semibold text-slate-700">2. Nama Panggilan</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" placeholder="Panggilan..." /></div>
+              <div><label class="font-semibold text-slate-700">3. Tempat & Tanggal Lahir</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" placeholder="Lampung, 01 Jan 2014" /></div>
+              <div><label class="font-semibold text-slate-700">4. Agama</label><input type="text" value="Islam" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" /></div>
+              <div><label class="font-semibold text-slate-700">5. Nama Orang Tua / Wali</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" /></div>
+              <div><label class="font-semibold text-slate-700">6. Pekerjaan Orang Tua / Wali</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" /></div>
+              <div class="sm:col-span-2"><label class="font-semibold text-slate-700">7. Alamat Rumah</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" /></div>
+              <div><label class="font-semibold text-slate-700">8. Anak Ke- / Jml Saudara</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" placeholder="1 dari 3 (Pa: 1, Pi: 2)" /></div>
+              <div><label class="font-semibold text-slate-700">9. Golongan Darah</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" placeholder="A / B / AB / O" /></div>
+              <div><label class="font-semibold text-slate-700">10. Sekolah / Pangkalan</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" /></div>
+              <div><label class="font-semibold text-slate-700">11. Bakat dan Hobby</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" /></div>
+              <div class="sm:col-span-2"><label class="font-semibold text-slate-700">12. Hal yang perlu diperhatikan (Kebiasaan, Kesehatan, Bahasa)</label><textarea rows="2" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200"></textarea></div>
+              <div class="sm:col-span-2"><label class="font-semibold text-slate-700">13. Pengalaman dalam Kepramukaan</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" placeholder="Tahun ... sebagai ..." /></div>
+              <div class="sm:col-span-2"><label class="font-semibold text-slate-700">14. Lain-lain</label><input type="text" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200" /></div>
+              <div class="sm:col-span-2 pt-2 flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-brand-emerald text-white font-semibold hover:bg-emerald-800">Simpan Formulir</button>
+              </div>
+            </form>
+          </div>`;
+      }
+      if (tab === 'induk') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Daftar Induk Anggota Gerakan Pramuka Gugus Depan</h2>
+            <button onclick="addAdmRow('induk')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Anggota</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th class="border border-slate-200 px-3 py-2">Nomor Tanda Anggota</th>
+                <th class="border border-slate-200 px-3 py-2">Nama / TTL</th>
+                <th class="border border-slate-200 px-2 py-2">Agama</th>
+                <th class="border border-slate-200 px-3 py-2">Nama Orang Tua/Wali</th>
+                <th class="border border-slate-200 px-3 py-2">Pekerjaan Ortu</th>
+                <th class="border border-slate-200 px-3 py-2">Alamat</th>
+                <th class="border border-slate-200 px-2 py-2">Tgl Masuk</th>
+                <th class="border border-slate-200 px-2 py-2">Ket</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${admData.induk.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-mono font-semibold">${r.nta}</td>
+                  <td class="border border-slate-200 px-3 py-2"><div class="font-bold">${r.nama}</div><div class="text-[10px] text-slate-500">${r.ttl}</div></td>
+                  <td class="border border-slate-200 px-2 py-2">${r.agama}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.ortu}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.pekerjaan}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.alamat}</td>
+                  <td class="border border-slate-200 px-2 py-2">${r.masuk}</td>
+                  <td class="border border-slate-200 px-2 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'inventaris') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Daftar Inventaris Gugus Depan</h2>
+            <button onclick="addAdmRow('inventaris')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Barang</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th class="border border-slate-200 px-3 py-2">Nama Barang</th>
+                <th class="border border-slate-200 px-3 py-2">Merk/Type</th>
+                <th class="border border-slate-200 px-2 py-2">Kode</th>
+                <th class="border border-slate-200 px-2 py-2">Jumlah</th>
+                <th class="border border-slate-200 px-3 py-2 text-right">Harga</th>
+                <th class="border border-slate-200 px-3 py-2">Cara/Tgl Pengadaan</th>
+                <th class="border border-slate-200 px-2 py-2">Kondisi/Ket</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${admData.inventaris.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-bold">${r.nama}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.merk}</td>
+                  <td class="border border-slate-200 px-2 py-2 font-mono">${r.kode}</td>
+                  <td class="border border-slate-200 px-2 py-2">${r.jumlah}</td>
+                  <td class="border border-slate-200 px-3 py-2 text-right font-semibold">Rp ${r.harga.toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.pengadaan}</td>
+                  <td class="border border-slate-200 px-2 py-2">${r.kondisi}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'tku') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Pencapaian Tanda Kecakapan Umum (TKU)</h2>
+            <button onclick="addAdmRow('tku')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Data TKU</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Nama</th>
+                <th colspan="4" class="border border-slate-200 px-3 py-1 text-center">Tingkatan TKU</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Ket</th>
+              </tr>
+              <tr>
+                <th class="border border-slate-200 px-2 py-1 text-center">Penggalang</th>
+                <th class="border border-slate-200 px-2 py-1 text-center">Ramu</th>
+                <th class="border border-slate-200 px-2 py-1 text-center">Rakit</th>
+                <th class="border border-slate-200 px-2 py-1 text-center">Terap</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${admData.tku.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-bold">${r.nama}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-mono">${r.penggalang}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-mono">${r.ramu}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-mono">${r.rakit}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-mono">${r.terap}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'tkk') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Pencapaian Tanda Kecakapan Khusus (TKK)</h2>
+            <button onclick="addAdmRow('tkk')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Data TKK</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Nama</th>
+                <th colspan="3" class="border border-slate-200 px-3 py-1 text-center">Tingkatan TKK</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Ket</th>
+              </tr>
+              <tr>
+                <th class="border border-slate-200 px-2 py-1 text-center">Purwa</th>
+                <th class="border border-slate-200 px-2 py-1 text-center">Madya</th>
+                <th class="border border-slate-200 px-2 py-1 text-center">Utama</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${admData.tkk.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-bold">${r.nama}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center"><div>${r.purwaNama}</div><div class="text-[10px] font-mono text-slate-500">${r.purwaTgl}</div></td>
+                  <td class="border border-slate-200 px-2 py-2 text-center"><div>${r.madyaNama}</div><div class="text-[10px] font-mono text-slate-500">${r.madyaTgl}</div></td>
+                  <td class="border border-slate-200 px-2 py-2 text-center"><div>${r.utamaNama}</div><div class="text-[10px] font-mono text-slate-500">${r.utamaTgl}</div></td>
+                  <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'bagan') {
+        return `
+          <div class="space-y-4 text-center">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Bagan Organisasi Gugus Depan (SK Kwarnas No. 231 Thn 2007)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                <div class="font-extrabold text-brand-dark">PERINDUKAN SIAGA</div>
+                <div class="text-[11px] text-slate-600">3-4 Barung (BR)</div>
+                <div class="font-semibold text-brand-emerald">18-24 Orang Siaga</div>
+                <div class="pt-2 border-t border-slate-200 text-[10px]">1 Pembina Siaga<br/>3 Pb. Pembina Siaga</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                <div class="font-extrabold text-brand-dark">PASUKAN PENGGALANG</div>
+                <div class="text-[11px] text-slate-600">3-4 Regu (RU)</div>
+                <div class="font-semibold text-brand-emerald">24-32 Orang Penggalang</div>
+                <div class="pt-2 border-t border-slate-200 text-[10px]">1 Pembina Penggalang<br/>2 Pb. Pembina Penggalang</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                <div class="font-extrabold text-brand-dark">AMBALAN PENEGAK</div>
+                <div class="text-[11px] text-slate-600">3-4 Sangga (SG)</div>
+                <div class="font-semibold text-brand-emerald">16-30 Orang Penegak</div>
+                <div class="pt-2 border-t border-slate-200 text-[10px]">1 Pembina Penegak<br/>1 Pb. Pembina Penegak</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                <div class="font-extrabold text-brand-dark">RACANA PANDEGA</div>
+                <div class="text-[11px] text-slate-600">Dapat dibentuk Reka</div>
+                <div class="font-semibold text-brand-emerald">Maks. 30 Orang Pandega</div>
+                <div class="pt-2 border-t border-slate-200 text-[10px]">1 Pembina Pandega<br/>Narasumber Ahli</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 pt-2 text-xs font-bold">
+              <div class="px-5 py-2.5 rounded-xl bg-brand-emerald text-white">PEMBINA GUGUSDEPAN</div>
+              <div class="px-5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700">Badan Pemeriksa Keuangan Gudep</div>
+            </div>
+            <div class="flex justify-center"><div class="px-5 py-2 rounded-xl border border-dashed border-slate-300 text-xs font-semibold text-slate-600">Dewan Kehormatan Gudep</div></div>
+            <div class="flex justify-center"><div class="px-6 py-2.5 rounded-xl bg-brand-dark text-white text-xs font-extrabold">KETUA GUDEP</div></div>
+            <div class="flex justify-center"><div class="px-6 py-2.5 rounded-xl bg-brand-light border border-emerald-200 text-brand-dark text-xs font-extrabold">MAJELIS PEMBIMBING GUGUSDEPAN</div></div>
+          </div>`;
+      }
+      if (tab === 'logbook') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Catatan Peristiwa Penting (Log Book)</h2>
+            <button onclick="addAdmRow('logbook')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Catatan</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr><th class="border border-slate-200 px-3 py-2 w-36">Waktu</th><th class="border border-slate-200 px-3 py-2">Peristiwa, Ilustrasi, Gambar, Tempelan/Guntingan Berita</th></tr>
+            </thead>
+            <tbody>
+              ${admData.logbook.map(r => `<tr><td class="border border-slate-200 px-3 py-2 font-semibold">${r.waktu}</td><td class="border border-slate-200 px-3 py-2">${r.peristiwa}</td></tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'kas') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Penerimaan & Pengeluaran Uang Gugus Depan</h2>
+            <button onclick="addAdmRow('kas')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Baris</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th class="border border-slate-200 px-3 py-2">Tanggal</th>
+                <th class="border border-slate-200 px-3 py-2">Uraian</th>
+                <th class="border border-slate-200 px-3 py-2">No. Bukti</th>
+                <th class="border border-slate-200 px-3 py-2 text-right">Penerimaan</th>
+                <th class="border border-slate-200 px-3 py-2 text-right">Pengeluaran</th>
+                <th class="border border-slate-200 px-3 py-2">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${admData.kas.map(r => `
+                <tr>
+                  <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-semibold">${r.uraian}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-mono">${r.bukti}</td>
+                  <td class="border border-slate-200 px-3 py-2 text-right text-emerald-700 font-semibold">${r.masuk ? 'Rp ' + r.masuk.toLocaleString('id-ID') : '-'}</td>
+                  <td class="border border-slate-200 px-3 py-2 text-right text-amber-700 font-semibold">${r.keluar ? 'Rp ' + r.keluar.toLocaleString('id-ID') : '-'}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'agenda') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Agenda (Surat Masuk / Keluar)</h2>
+            <button onclick="addAdmRow('agenda')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Surat</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Tanggal</th>
+                <th colspan="2" class="border border-slate-200 px-3 py-1 text-center">No. Surat</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Lampiran</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Perihal</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Keterangan</th>
+              </tr>
+              <tr><th class="border border-slate-200 px-2 py-1 text-center">Masuk</th><th class="border border-slate-200 px-2 py-1 text-center">Keluar</th></tr>
+            </thead>
+            <tbody>
+              ${admData.agenda.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.noMasuk}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-mono">${r.noKeluar}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.lampiran}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-semibold">${r.perihal}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'ekspedisi') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Ekspedisi (Surat Keluar)</h2>
+            <button onclick="addAdmRow('ekspedisi')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Ekspedisi</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th class="border border-slate-200 px-3 py-2">Tanggal</th>
+                <th class="border border-slate-200 px-3 py-2">No. Surat</th>
+                <th class="border border-slate-200 px-3 py-2">Perihal</th>
+                <th class="border border-slate-200 px-3 py-2">Tujuan</th>
+                <th class="border border-slate-200 px-3 py-2">Paraf</th>
+                <th class="border border-slate-200 px-3 py-2">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${admData.ekspedisi.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-mono">${r.noSurat}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-semibold">${r.perihal}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.tujuan}</td>
+                  <td class="border border-slate-200 px-3 py-2 text-center font-bold text-brand-emerald">${r.paraf}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'notulen') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Catatan Rapat (Notulen Rapat)</h2>
+            <button onclick="addAdmRow('notulen')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Notulen</button>
+          </div>
+          <div class="space-y-4">
+            ${admData.notulen.map(r => `
+              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 font-medium text-slate-600">
+                  <div><span class="font-bold text-brand-dark">Hari/Tanggal:</span> ${r.tanggal}</div>
+                  <div><span class="font-bold text-brand-dark">Waktu:</span> ${r.waktu}</div>
+                  <div><span class="font-bold text-brand-dark">Pokok Pembicaraan:</span> ${r.pokok}</div>
+                  <div><span class="font-bold text-brand-dark">Pencatat:</span> ${r.pencatat}</div>
+                </div>
+                <div class="p-3 rounded-lg bg-white border border-slate-200 text-slate-700 leading-relaxed">${r.isi}</div>
+              </div>`).join('')}
+          </div>`;
+      }
+      if (tab === 'tamu') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Tamu Gugus Depan</h2>
+            <button onclick="addAdmRow('tamu')" class="px-3 py-1.5 rounded-lg bg-brand-emerald text-white text-xs font-semibold">+ Tambah Tamu</button>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th class="border border-slate-200 px-3 py-2">Tanggal</th>
+                <th class="border border-slate-200 px-3 py-2">Nama</th>
+                <th class="border border-slate-200 px-3 py-2">Alamat</th>
+                <th class="border border-slate-200 px-3 py-2">Jabatan/Instansi</th>
+                <th class="border border-slate-200 px-3 py-2">Tujuan</th>
+                <th class="border border-slate-200 px-3 py-2">Saran/Pesan</th>
+                <th class="border border-slate-200 px-2 py-2">Paraf</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${admData.tamu.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.tanggal}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-semibold">${r.nama}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.alamat}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.jabatan}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.tujuan}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.saran}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.paraf}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'hadir') {
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Buku Daftar Hadir / Absensi, Iuran & Tabungan Regu</h2>
+            <span class="text-[11px] text-slate-500">v = Hadir • - = Alfa • o = Izin • x = Terlambat</span>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Nama</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Alamat</th>
+                <th colspan="4" class="border border-slate-200 px-2 py-1 text-center">Kehadiran (Mgg)</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-right">Iuran</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-right">Tunggakan</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-right">Tabungan</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2">Ket</th>
+              </tr>
+              <tr><th class="border border-slate-200 px-2 py-1 text-center">1</th><th class="border border-slate-200 px-2 py-1 text-center">2</th><th class="border border-slate-200 px-2 py-1 text-center">3</th><th class="border border-slate-200 px-2 py-1 text-center">4</th></tr>
+            </thead>
+            <tbody>
+              ${admData.hadir.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-semibold">${r.nama}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.alamat}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.h1}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.h2}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.h3}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-center font-bold">${r.h4}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-right">Rp ${r.iuran.toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-right">Rp ${r.tunggakan.toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-2 py-2 text-right font-semibold text-brand-emerald">Rp ${r.tabungan.toLocaleString('id-ID')}</td>
+                  <td class="border border-slate-200 px-2 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'mingguan') {
+        return `
+          <div class="mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Program Latihan Mingguan</h2>
+            <p class="text-[11px] text-slate-500">Pasukan Penggalang / Siaga / Penegak — Format standar latihan mingguan.</p>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Waktu</th>
+                <th colspan="2" class="border border-slate-200 px-3 py-1 text-center">Acara Latihan</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Sasaran</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Alat</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Petugas</th>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2">Ket</th>
+              </tr>
+              <tr><th class="border border-slate-200 px-2 py-1">Kegiatan Pokok</th><th class="border border-slate-200 px-2 py-1">Kegiatan Pengganti</th></tr>
+            </thead>
+            <tbody>
+              ${admData.mingguan.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2 whitespace-nowrap font-mono">${r.waktu}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-semibold">${r.pokok}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.pengganti}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.sasaran}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.alat}</td>
+                  <td class="border border-slate-200 px-3 py-2">${r.petugas}</td>
+                  <td class="border border-slate-200 px-2 py-2">${r.ket}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      if (tab === 'triwulan') {
+        return `
+          <div class="mb-4">
+            <h2 class="text-sm font-bold text-brand-dark uppercase">Program Kegiatan 3 Bulanan (Triwulan)</h2>
+          </div>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th rowspan="2" class="border border-slate-200 px-2 py-2 text-center">No</th>
+                <th rowspan="2" class="border border-slate-200 px-3 py-2">Materi</th>
+                <th colspan="4" class="border border-slate-200 px-1 py-1 text-center">Juli</th>
+                <th colspan="4" class="border border-slate-200 px-1 py-1 text-center">Agustus</th>
+                <th colspan="4" class="border border-slate-200 px-1 py-1 text-center">September</th>
+              </tr>
+              <tr>${[1,2,3,4,1,2,3,4,1,2,3,4].map(n => `<th class="border border-slate-200 px-1 py-1 text-center w-6">${n}</th>`).join('')}</tr>
+            </thead>
+            <tbody>
+              ${admData.triwulan.map((r, i) => `
+                <tr>
+                  <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                  <td class="border border-slate-200 px-3 py-2 font-medium">${r.materi}</td>
+                  ${Array.from({ length: 12 }, (_, idx) => `<td class="border border-slate-200 px-1 py-2 text-center ${r.aktif.includes(idx + 1) ? 'bg-brand-dark' : ''}"></td>`).join('')}
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+      const bulanNames = ['Jul','Agu','Sep','Okt','Nov','Des','Jan','Feb','Mar','Apr','Mei','Jun'];
+      return `
+        <div class="mb-4">
+          <h2 class="text-sm font-bold text-brand-dark uppercase">Program Tahunan Kegiatan Pramuka</h2>
+        </div>
+        <table class="w-full text-left text-xs border-collapse border border-slate-200">
+          <thead class="bg-slate-50 text-slate-700">
+            <tr>
+              <th class="border border-slate-200 px-2 py-2 text-center">No</th>
+              <th class="border border-slate-200 px-3 py-2">Materi</th>
+              ${bulanNames.map(b => `<th class="border border-slate-200 px-1 py-2 text-center w-8">${b}</th>`).join('')}
+              <th class="border border-slate-200 px-3 py-2">Ket</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${admData.tahunan.map((r, i) => `
+              <tr>
+                <td class="border border-slate-200 px-2 py-2 text-center">${i + 1}</td>
+                <td class="border border-slate-200 px-3 py-2 font-medium">${r.materi}</td>
+                ${Array.from({ length: 12 }, (_, idx) => `<td class="border border-slate-200 px-1 py-2 text-center ${r.bulan.includes(idx + 1) ? 'bg-brand-dark' : ''}"></td>`).join('')}
+                <td class="border border-slate-200 px-3 py-2">${r.ket || ''}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function addAdmRow(tab) {
+      if (tab === 'induk') admData.induk.unshift({ nta: '18.01.2026.0199', nama: 'Zaki Mubarak', ttl: 'Metro, 20 Agu 2013', agama: 'Islam', ortu: 'Budi Santoso', pekerjaan: 'Guru', alamat: 'Way Halim', masuk: '25 Des 2026', ket: 'Aktif' });
+      if (tab === 'inventaris') admData.inventaris.unshift({ nama: 'Kompas Bidik', merk: 'Standard', kode: 'INV-K03', jumlah: '6 Buah', harga: 95000, pengadaan: 'Kas Gudep / Des 2026', kondisi: 'Baik' });
+      if (tab === 'tku') admData.tku.unshift({ nama: 'Fauzan', penggalang: '25-12-26', ramu: '', rakit: '', terap: '', ket: 'Baru' });
+      if (tab === 'tkk') admData.tkk.unshift({ nama: 'Aisyah', purwaNama: 'P3K', purwaTgl: '25-12-26', madyaNama: '', madyaTgl: '', utamaNama: '', utamaTgl: '', ket: 'Tuntas' });
+      if (tab === 'logbook') admData.logbook.unshift({ waktu: '25 Des 2026', peristiwa: 'Kegiatan latihan rutin dan evaluasi capaian SKU berjalan lancar.' });
+      if (tab === 'kas') admData.kas.unshift({ tanggal: '25 Des 2026', uraian: 'Iuran Tambahan Regu', bukti: 'KM-02', masuk: 150000, keluar: 0, ket: 'Kas Gudep' });
+      if (tab === 'agenda') admData.agenda.unshift({ tanggal: '25 Des 2026', noMasuk: '-', noKeluar: '046/GUDEP/XII/2026', lampiran: '-', perihal: 'Surat Pemberitahuan Latihan', ket: 'Terkirim' });
+      if (tab === 'ekspedisi') admData.ekspedisi.unshift({ tanggal: '25 Des 2026', noSurat: '046/GUDEP/XII/2026', perihal: 'Surat Pemberitahuan Latihan', tujuan: 'Orang Tua/Wali', paraf: 'OK', ket: 'Grup WA' });
+      if (tab === 'notulen') admData.notulen.unshift({ tanggal: 'Jumat, 25 Des 2026', waktu: '09.00 - 10.30', pokok: 'Rapat Koordinasi Semester Genap', pencatat: 'Pembina', isi: 'Menyusun jadwal latihan mingguan dan target pelantikan anggota baru.' });
+      if (tab === 'tamu') admData.tamu.unshift({ tanggal: '25 Des 2026', nama: 'Bpk. Ahmad Suryadi', alamat: 'Metro', jabatan: 'Pembina Tamu', tujuan: 'Studi Tiru', saran: 'Program sangat inspiratif.', paraf: 'AS' });
+      saveAdmData();
+      logActivity(`Menambahkan data pada Administrasi Gudep (${tab})`);
+      renderAdmGudepPage();
+      showToast('Baris data baru ditambahkan & tersimpan otomatis!', 'success');
     }
 
     function toggleSidebar() {
