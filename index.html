@@ -3,14 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIMAT - Sistem Informasi Manajemen Terpadu Pramuka SIT</title>
+  <title>SIMAT Pramuka SIT Lampung — Sistem Informasi Manajemen Terpadu</title>
+  <!-- Favicon menggunakan Sako.png dari repositori -->
+  <link rel="icon" type="image/png" href="Sako.png" />
+  <link rel="apple-touch-icon" href="Sako.png" />
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS (Export/Import Excel .xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable (Export PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <!-- Leaflet Map (GIS) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -18,451 +32,549 @@
           fontFamily: { sans: ['Inter', 'sans-serif'] },
           colors: {
             brand: {
-              dark: '#5C0B0B',        /* Merah marun tua (Sidebar & Header) */
-              emerald: '#B91C1C',     /* Merah utama (Tombol & Aksen) */
+              dark: '#5C0A0A',       /* Merah Marun Gelap */
+              emerald: '#B91C1C',    /* Merah Utama (dipertahankan nama class agar kompatibel) */
               emeraldHover: '#991B1B',
-              light: '#FEF2F2',       /* Latar merah sangat lembut */
-              gold: '#EAB308',        /* Kuning emas */
-              goldLight: '#FEF9C3'
+              light: '#FEF2F2',      /* Latar Merah Lembut */
+              gold: '#F59E0B',       /* Kuning Emas */
+              goldLight: '#FEF3C7'
             }
           }
         }
       }
     }
   </script>
-
   <style>
     :root {
-      --brand-dark: #5C0B0B;
+      --brand-dark: #5C0A0A;
       --brand-emerald: #B91C1C;
       --brand-light: #FEF2F2;
-      --brand-gold: #EAB308;
-      --brand-grad: linear-gradient(135deg, #7F1D1D 0%, #B91C1C 55%, #EAB308 100%);
+      --brand-gold: #F59E0B;
+      --brand-gradient: linear-gradient(135deg, #7F1D1D 0%, #B91C1C 55%, #F59E0B 100%);
+      --brand-btn-gradient: linear-gradient(135deg, #B91C1C 0%, #D97706 100%);
     }
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #FDF8F6;
-      color: #1E293B;
-    }
-
-    /* Override warna tema ke Merah Gradasi Kuning */
-    .bg-brand-dark { background: linear-gradient(180deg, #450A0A 0%, #7F1D1D 70%, #991B1B 100%) !important; }
-    .bg-brand-emerald { background: linear-gradient(135deg, #991B1B 0%, #DC2626 65%, #D97706 100%) !important; }
-    .bg-brand-light { background-color: var(--brand-light) !important; }
-    .text-brand-dark { color: #5C0B0B !important; }
+    body { font-family: 'Inter', sans-serif; background-color: #FDF8F6; }
+    .bg-brand-dark { background: linear-gradient(180deg, #5C0A0A 0%, #7F1D1D 60%, #991B1B 100%) !important; }
+    .bg-brand-emerald { background: var(--brand-btn-gradient) !important; }
+    .bg-brand-light { background: linear-gradient(135deg, #FEF2F2 0%, #FEF3C7 100%) !important; }
+    .text-brand-dark { color: #5C0A0A !important; }
     .text-brand-emerald { color: #B91C1C !important; }
-    .border-brand-emerald { border-color: #DC2626 !important; }
-
-    /* Animasi Ikon Survival, Adventure & Kepanduan */
-    @keyframes scoutFloat {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-6px) rotate(3deg); }
-    }
-    @keyframes compassSpin {
-      0% { transform: rotate(-12deg); }
-      50% { transform: rotate(12deg); }
-      100% { transform: rotate(-12deg); }
-    }
-    @keyframes fireGlow {
-      0%, 100% { filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.7)); transform: scale(1); }
-      50% { filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.9)); transform: scale(1.08); }
-    }
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .icon-survival-float { animation: scoutFloat 3.5s ease-in-out infinite; }
-    .icon-compass-swing { animation: compassSpin 4s ease-in-out infinite; }
-    .icon-campfire-glow { animation: fireGlow 2.2s ease-in-out infinite; }
-    .animate-fade-in { animation: slideIn 0.25s ease-out forwards; }
-
-    /* Gradasi Tombol & Lencana Hover */
-    .btn-scout-grad {
-      background: linear-gradient(135deg, #991B1B 0%, #DC2626 60%, #EAB308 100%);
-      transition: all 0.3s ease;
-    }
-    .btn-scout-grad:hover {
-      background: linear-gradient(135deg, #7F1D1D 0%, #B91C1C 50%, #CA8A04 100%);
-      transform: translateY(-1px);
-      box-shadow: 0 8px 20px -6px rgba(185, 28, 28, 0.5);
-    }
-
+    .border-brand-emerald { border-color: #B91C1C !important; }
+    .sidebar-transition { transition: width 0.25s ease, transform 0.25s ease; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Dark Mode Support */
+    body.dark-mode { background-color: #1F0909; color: #F8FAFC; }
+    body.dark-mode header { background-color: rgba(92, 10, 10, 0.92); border-color: #7F1D1D; }
+    body.dark-mode .bg-white { background-color: #2D0D0D !important; border-color: #7F1D1D !important; color: #F8FAFC !important; }
+    body.dark-mode .text-brand-dark { color: #FDE68A !important; }
+    body.dark-mode .text-slate-800, body.dark-mode .text-slate-700 { color: #F1F5F9 !important; }
+    body.dark-mode .text-slate-600, body.dark-mode .text-slate-500 { color: #CBD5E1 !important; }
+    body.dark-mode .bg-slate-50, body.dark-mode .bg-slate-100 { background-color: #3B1212 !important; }
+    body.dark-mode .border-slate-200, body.dark-mode .border-slate-100 { border-color: #7F1D1D !important; }
     /* Expandable Search Bar */
-    .table-search-input {
-      width: 0; opacity: 0; padding-left: 0; padding-right: 0; pointer-events: none; transition: all 0.25s ease;
-    }
-    .table-search-wrapper.expanded .table-search-input {
-      width: 170px; opacity: 1; padding-left: 0.5rem; padding-right: 0.75rem; pointer-events: auto;
-    }
-
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #FDF8F6; }
-    ::-webkit-scrollbar-thumb { background: #FCA5A5; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #DC2626; }
+    .table-search-input { width: 0; opacity: 0; padding-left: 0; padding-right: 0; pointer-events: none; transition: all 0.25s ease; }
+    .table-search-wrapper.expanded .table-search-input { width: 170px; opacity: 1; padding-left: 0.5rem; padding-right: 0.75rem; pointer-events: auto; }
   </style>
 </head>
-<body class="antialiased overflow-x-hidden">
-
-  <!-- ===================== HALAMAN LOGIN ===================== -->
-  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-brand-dark p-4 overflow-hidden">
-    <!-- Ornamen Latar Adventure -->
-    <div class="absolute inset-0 opacity-10 pointer-events-none">
-      <div class="absolute top-10 left-10"><i data-lucide="mountain" class="w-40 h-40 text-amber-300 icon-survival-float"></i></div>
-      <div class="absolute bottom-10 right-10"><i data-lucide="tent" class="w-36 h-36 text-amber-400 icon-survival-float"></i></div>
-      <div class="absolute top-1/3 right-1/4"><i data-lucide="compass" class="w-24 h-24 text-red-200 icon-compass-swing"></i></div>
-    </div>
-
-    <div class="relative w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-fade-in">
-      <div class="bg-gradient-to-r from-[#5C0B0B] via-[#991B1B] to-[#D97706] p-6 text-center text-white relative">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/15 backdrop-blur-sm border border-amber-300/40 flex items-center justify-center mb-3 shadow-lg">
-          <i data-lucide="compass" class="w-8 h-8 text-amber-300 icon-compass-swing"></i>
+<body class="text-slate-800 antialiased overflow-x-hidden">
+  <!-- Login Gatekeeper Overlay (Split Screen: Header.png + Sapaan/Quotes di Kiri, Form Login di Kanan) -->
+  <div id="login-screen" class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 overflow-y-auto" style="background: linear-gradient(135deg, #450A0A 0%, #991B1B 50%, #D97706 100%);">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden border border-amber-300/30 grid grid-cols-1 md:grid-cols-12">
+      <!-- Panel Kiri: Header.png, Sapaan Waktu & Quotes Otomatis -->
+      <div class="md:col-span-7 relative min-h-[260px] md:min-h-[460px] flex flex-col justify-between p-6 sm:p-8 text-white bg-brand-dark overflow-hidden">
+        <img src="Header.png" alt="Header Pramuka SIT Lampung" onerror="this.style.opacity='0'" class="absolute inset-0 w-full h-full object-cover opacity-80" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-red-950/50 to-amber-900/30"></div>
+        <div class="relative z-10 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/95 p-1.5 shadow-lg flex items-center justify-center shrink-0 border border-amber-300">
+            <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+            <i data-lucide="compass" class="hidden w-6 h-6 text-brand-emerald"></i>
+          </div>
+          <div class="leading-tight">
+            <div class="text-[11px] font-bold tracking-widest uppercase text-amber-300">Sako Pramuka SIT</div>
+            <div class="text-sm font-extrabold">Daerah Lampung</div>
+          </div>
         </div>
-        <h1 class="text-xl font-extrabold tracking-tight">SIMAT PRAMUKA SIT</h1>
-        <p class="text-[11px] text-amber-100 mt-1">Sistem Informasi Manajemen Terpadu • SAKO Pramuka SIT</p>
-        <div class="flex items-center justify-center gap-2 mt-3">
-          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/25 text-amber-200 text-[10px] font-semibold">
-            <i data-lucide="flame" class="w-3 h-3 text-amber-400 icon-campfire-glow"></i> Survival
-          </span>
-          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/25 text-amber-200 text-[10px] font-semibold">
-            <i data-lucide="mountain" class="w-3 h-3 text-amber-300"></i> Adventure
-          </span>
+        <div class="relative z-10 space-y-2.5 mt-8">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 backdrop-blur-sm border border-amber-300/40 text-[11px] font-semibold text-amber-200">
+            <i data-lucide="sun" id="greeting-icon" class="w-3.5 h-3.5"></i>
+            <span id="dynamic-greeting">Selamat Pagi, Pandu Hebat!</span>
+          </div>
+          <blockquote id="dynamic-quote" class="text-sm sm:text-base font-semibold leading-relaxed text-white drop-shadow">
+            "Satyaku Kudarmakan, Darmaku Kubaktikan — terus bergerak menebar manfaat."
+          </blockquote>
+          <div class="flex items-center justify-between pt-2 text-[10px] text-amber-100/80 font-medium border-t border-white/15">
+            <span>Portal SIMAT • Satu Data Satu Gerakan</span>
+            <span id="dynamic-clock" class="font-mono">--:-- WIB</span>
+          </div>
         </div>
       </div>
 
-      <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
-        <div class="space-y-3 text-xs">
-          <div>
-            <label class="block font-semibold text-brand-dark mb-1">Username / Email</label>
-            <div class="relative">
-              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-              <input id="login-user" type="text" required value="admin@simat.id" placeholder="admin@simat.id"
-                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald focus:ring-2 focus:ring-red-100 transition" />
-            </div>
+      <!-- Panel Kanan: Kolom Login -->
+      <div class="md:col-span-5 flex flex-col justify-center bg-white">
+        <div class="px-6 pt-6 pb-2 text-center space-y-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-brand-light mx-auto flex items-center justify-center p-1.5 shadow-sm border border-amber-200">
+            <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+            <i data-lucide="compass" class="hidden w-6 h-6 text-brand-emerald"></i>
           </div>
-          <div>
-            <label class="block font-semibold text-brand-dark mb-1">Password</label>
-            <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-              <input id="login-pass" type="password" required value="pramuka123" placeholder="••••••••"
-                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald focus:ring-2 focus:ring-red-100 transition" />
-            </div>
-          </div>
-          <div>
-            <label class="block font-semibold text-brand-dark mb-1">Peran Akses (Simulasi RBAC)</label>
-            <select id="login-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-white">
-              <option value="Admin Daerah">Admin Daerah (Akses Penuh)</option>
-              <option value="Admin Cabang">Admin Cabang (Wilayah)</option>
-              <option value="Pembina Gudep">Pembina Gudep (Pangkalan)</option>
-            </select>
-          </div>
+          <h1 class="text-lg font-extrabold tracking-tight text-brand-dark">SIMAT Pramuka SIT Lampung</h1>
+          <p class="text-[11px] text-slate-500">Masuk untuk mengakses pusat kendali & administrasi.</p>
         </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl btn-scout-grad text-white text-xs font-bold shadow-md flex items-center justify-center gap-2">
-          <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Dashboard
-        </button>
-        <p class="text-center text-[10px] text-slate-400">Gunakan kredensial default di atas untuk langsung masuk demo.</p>
-      </form>
+        <form onsubmit="handleLogin(event)" class="p-6 pt-4 space-y-4 text-xs">
+          <div id="login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold"></div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Username atau Email</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="login-username" type="text" required placeholder="Contoh: superadmin" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kata Sandi (Password)</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-brand-emerald hover:opacity-90 text-white font-bold text-sm shadow-md transition-all">
+            Masuk ke Portal
+          </button>
+          <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+            <div class="font-bold text-slate-700">Akun Demo Siap Pakai:</div>
+            <div class="grid grid-cols-1 gap-1 font-mono text-[10px]">
+              <div>• <span class="font-bold text-brand-dark">superadmin</span> / <span class="text-brand-emerald">admin123</span> (Superadmin)</div>
+              <div>• <span class="font-bold text-brand-dark">sakocab</span> / <span class="text-brand-emerald">sakocab123</span> (Admin Sakocab)</div>
+              <div>• <span class="font-bold text-brand-dark">gudep</span> / <span class="text-brand-emerald">gudep123</span> (Admin Gudep)</div>
+            </div>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
-  <!-- ===================== APLIKASI UTAMA ===================== -->
-  <div id="app-shell" class="hidden min-h-screen flex">
-    <!-- Overlay Sidebar Mobile -->
-    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
-
-    <!-- SIDEBAR -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-brand-dark text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 shadow-xl">
-      <!-- Logo Brand -->
-      <div class="p-5 flex items-center gap-3 border-b border-white/10">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-red-600 flex items-center justify-center shadow-md shrink-0">
-          <i data-lucide="compass" class="w-6 h-6 text-white icon-compass-swing"></i>
+  <!-- App Shell -->
+  <div id="app-shell" class="hidden flex min-h-screen w-full">
+    <!-- Sidebar Desktop -->
+    <aside id="sidebar" class="hidden lg:flex flex-col w-64 bg-brand-dark text-white shrink-0 sidebar-transition sticky top-0 h-screen z-30 shadow-xl">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 px-5 h-16 border-b border-amber-300/20">
+        <div class="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm border border-amber-300">
+          <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+          <i data-lucide="compass" class="hidden w-5 h-5 text-brand-emerald"></i>
         </div>
-        <div class="min-w-0">
-          <div class="font-extrabold text-sm tracking-tight leading-tight text-amber-300">SIMAT PRAMUKA</div>
-          <div class="text-[10px] text-red-100/80 truncate">SAKO Pramuka SIT Daerah</div>
+        <div class="sidebar-label overflow-hidden whitespace-nowrap">
+          <div class="font-extrabold tracking-tight text-sm leading-tight text-amber-200">SIMAT</div>
+          <div class="text-[10px] text-amber-100/80 font-medium tracking-wider uppercase">Pramuka SIT Lampung</div>
         </div>
-        <button onclick="toggleSidebar()" class="lg:hidden ml-auto text-white/70 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
       </div>
 
-      <!-- Menu Navigasi -->
-      <nav id="sidebar-nav" class="flex-1 overflow-y-auto p-3 space-y-1 text-xs font-medium">
-        <!-- Diisi otomatis oleh JavaScript -->
-      </nav>
-
-      <!-- Profil User Bawah Sidebar -->
-      <div class="p-4 border-t border-white/10 bg-black/20">
-        <div class="flex items-center gap-2.5 mb-3">
-          <div class="w-8 h-8 rounded-full bg-amber-400 text-brand-dark font-extrabold text-xs flex items-center justify-center shrink-0">
-            <span id="user-avatar-init">AD</span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div id="user-display-name" class="text-xs font-bold text-white truncate">Admin Daerah</div>
-            <div id="user-display-role" class="text-[10px] text-amber-300 truncate">Super Administrator</div>
+      <!-- Navigation -->
+      <nav class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-1 text-xs font-medium">
+        <div class="sidebar-label px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200/70">Menu Utama</div>
+        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/15 text-white font-bold transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 text-amber-300"></i>
+          <span class="sidebar-label">Dashboard</span>
+        </button>
+        <button data-nav="organisasi" onclick="navigate('organisasi')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="network" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Organisasi</span>
+        </button>
+        <button data-nav="gudep" onclick="navigate('gudep')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="school" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Gudep & Pangkalan</span>
+        </button>
+        <!-- Menu Administrasi Gudep Online (dengan 16 Sub-menu lengkap) -->
+        <div class="space-y-1">
+          <button data-nav="adm_gudep" onclick="toggleAdmSubmenu()" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+            <span class="flex items-center gap-3 min-w-0">
+              <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Administrasi Gudep</span>
+            </span>
+            <i id="adm-chevron" data-lucide="chevron-down" class="sidebar-label w-3.5 h-3.5 shrink-0 transition-transform"></i>
+          </button>
+          <div id="adm-submenu" class="hidden sidebar-label pl-4 pr-1 space-y-0.5 text-[11px]">
+            <button onclick="openAdmTab('pendaftaran')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Formulir Pendaftaran</button>
+            <button onclick="openAdmTab('induk')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Daftar Induk Anggota</button>
+            <button onclick="openAdmTab('inventaris')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Inventaris Gudep</button>
+            <button onclick="openAdmTab('tku')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Pencapaian TKU</button>
+            <button onclick="openAdmTab('tkk')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Pencapaian TKK</button>
+            <button onclick="openAdmTab('bagan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Bagan Organisasi</button>
+            <button onclick="openAdmTab('logbook')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Log Book Peristiwa</button>
+            <button onclick="openAdmTab('kas')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Kas Gudep</button>
+            <button onclick="openAdmTab('agenda')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Agenda Surat</button>
+            <button onclick="openAdmTab('ekspedisi')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Ekspedisi Surat</button>
+            <button onclick="openAdmTab('notulen')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Notulen Rapat</button>
+            <button onclick="openAdmTab('tamu')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Buku Tamu</button>
+            <button onclick="openAdmTab('hadir')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Hadir & Tabungan Regu</button>
+            <button onclick="openAdmTab('mingguan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Latihan Mingguan</button>
+            <button onclick="openAdmTab('triwulan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Program 3 Bulanan</button>
+            <button onclick="openAdmTab('tahunan')" class="adm-sub-btn w-full text-left px-3 py-1.5 rounded-lg text-amber-100/80 hover:bg-white/10 hover:text-white transition-all">• Program Tahunan</button>
           </div>
         </div>
-        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-red-600/80 text-white text-[11px] font-semibold transition">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar Aplikasi
+        <button data-nav="keanggotaan" onclick="navigate('keanggotaan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Keanggotaan</span>
+        </button>
+        <button data-nav="kegiatan" onclick="navigate('kegiatan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Kegiatan & Event</span>
+        </button>
+        <button data-nav="perkemahan" onclick="navigate('perkemahan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="tent" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Perkemahan</span>
+        </button>
+        <button data-nav="pembinaan" onclick="navigate('pembinaan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="award" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Pembinaan & E-SKU</span>
+        </button>
+
+        <div class="sidebar-label px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200/70">High Level & Analitik</div>
+        <button data-nav="karakter" onclick="navigate('karakter')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="heart-handshake" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Karakter Islami</span>
+        </button>
+        <button data-nav="peta" onclick="navigate('peta')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Peta Sebaran</span>
+        </button>
+        <button data-nav="prestasi" onclick="navigate('prestasi')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Prestasi & Ranking</span>
+        </button>
+        <button data-nav="library" onclick="navigate('library')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Digital Library</span>
+        </button>
+        <button data-nav="keuangan" onclick="navigate('keuangan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Keuangan & Aset</span>
+        </button>
+        <button data-nav="monev" onclick="navigate('monev')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Monitoring & Evaluasi</span>
+        </button>
+        <button data-nav="publikasi" onclick="navigate('publikasi')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="newspaper" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Publikasi & Media</span>
+        </button>
+
+        <div class="sidebar-label px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200/70">Administrasi</div>
+        <button data-nav="laporan" onclick="navigate('laporan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Laporan & E-Letter</span>
+        </button>
+        <button data-nav="pengaturan" onclick="navigate('pengaturan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Pengaturan & RBAC</span>
+        </button>
+      </nav>
+
+      <!-- Collapse Toggle -->
+      <div class="p-3 border-t border-amber-300/20">
+        <button onclick="toggleSidebar()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-amber-100 text-xs font-medium transition-all">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+          <span class="sidebar-label">Perkecil Menu</span>
         </button>
       </div>
     </aside>
 
-    <!-- KONTEN UTAMA -->
+    <!-- Main Area -->
     <div class="flex-1 flex flex-col min-w-0">
-      <!-- TOP HEADER -->
-      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-red-100 px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-red-50 text-brand-dark hover:bg-red-100">
-            <i data-lucide="menu" class="w-5 h-5"></i>
-          </button>
-          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50/70 border border-red-100">
-            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-emerald"></i>
-            <select id="global-region-filter" onchange="changeRegion(this.value)" class="bg-transparent text-xs font-semibold text-brand-dark outline-none">
-              <option value="all">Semua Wilayah SAKO Cabang</option>
-              <option value="Bandar Lampung">SAKO Bandar Lampung</option>
-              <option value="Lampung Selatan">SAKO Lampung Selatan</option>
-              <option value="Metro">SAKO Metro</option>
-              <option value="Pringsewu">SAKO Pringsewu</option>
-            </select>
+      <!-- Topbar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-red-100 px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <div class="flex lg:hidden items-center gap-2 shrink-0">
+            <div class="w-8 h-8 rounded-lg bg-white p-0.5 border border-amber-300 flex items-center justify-center">
+              <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+              <i data-lucide="compass" class="hidden w-4 h-4 text-brand-emerald"></i>
+            </div>
+            <span class="font-extrabold text-brand-dark text-sm">SIMAT</span>
+          </div>
+          <div class="relative flex-1 max-w-md hidden sm:block">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="global-search" oninput="handleSearch(this.value)" type="text" placeholder="Cari Gudep, anggota, NTA, atau kegiatan..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 border border-transparent focus:border-brand-emerald focus:bg-white text-xs outline-none transition-all" />
           </div>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          <div class="relative hidden md:block">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
-            <input id="global-search" type="text" oninput="handleGlobalSearch(this.value)" placeholder="Cari Gudep, anggota..."
-              class="pl-8 pr-3 py-1.5 w-52 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition" />
-          </div>
-          <button onclick="showToast('Semua sistem & database tersinkronisasi!', 'success')" class="relative p-2 rounded-xl bg-red-50 text-brand-dark hover:bg-red-100 transition" title="Status Sinkronisasi">
+        <div class="flex items-center gap-2 shrink-0">
+          <select id="role-switcher" onchange="handleRoleChange(this.value)" class="hidden xl:block text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300 rounded-xl px-3 py-2 outline-none cursor-pointer" title="Simulasi Hak Akses (RBAC)">
+            <option value="Superadmin">Role: Superadmin</option>
+            <option value="Admin Sakocab">Role: Admin Sakocab</option>
+            <option value="Admin Gudep">Role: Admin Gudep</option>
+          </select>
+
+          <select id="region-filter" onchange="handleRegionChange(this.value)" class="hidden md:block text-xs font-semibold bg-brand-light text-brand-dark border border-red-200 rounded-xl px-3 py-2 outline-none cursor-pointer">
+            <option value="all">Semua SAKO Cabang</option>
+            <option value="Bandar Lampung">Kota Bandar Lampung</option>
+            <option value="Metro">Kota Metro</option>
+            <option value="Lampung Selatan">Lampung Selatan</option>
+            <option value="Lampung Tengah">Lampung Tengah</option>
+            <option value="Pringsewu">Pringsewu</option>
+          </select>
+
+          <button onclick="showToast('Semua notifikasi telah dibaca.', 'info')" class="relative p-2 rounded-xl hover:bg-red-50 text-slate-600 transition-all" title="Notifikasi">
             <i data-lucide="bell" class="w-4 h-4"></i>
-            <span class="w-2 h-2 rounded-full bg-amber-500 absolute top-1.5 right-1.5 animate-pulse"></span>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
+          </button>
+
+          <button onclick="openSmartIdModal(currentUser?.nama || currentRole, '18.00.2026.0001', currentRole)" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all">
+            <div id="topbar-avatar" class="w-7 h-7 rounded-lg bg-brand-dark text-amber-200 flex items-center justify-center text-xs font-bold">SA</div>
+            <div class="hidden sm:block text-left leading-tight">
+              <div id="topbar-role-name" class="text-xs font-bold text-brand-dark">Superadmin</div>
+              <div class="text-[10px] text-slate-500">SAKO SIT Lampung</div>
+            </div>
+          </button>
+
+          <button onclick="handleLogout()" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 transition-all" title="Keluar / Logout">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
           </button>
         </div>
       </header>
 
-      <!-- AREA DINAMIS HALAMAN -->
-      <main id="main-content" class="flex-1 p-4 lg:p-6 space-y-5 max-w-7xl w-full mx-auto">
-        <!-- Diisi oleh JavaScript -->
-      </main>
+      <!-- Content Container -->
+      <main id="main-content" class="flex-1 p-4 lg:p-6 pb-24 lg:pb-8 space-y-6 max-w-7xl w-full mx-auto"></main>
     </div>
   </div>
 
-  <!-- MODAL OVERLAY -->
-  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-    <div id="modal-content" class="bg-white rounded-3xl shadow-2xl border border-red-100 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-fade-in">
-      <!-- Diisi oleh JavaScript -->
-    </div>
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-red-100 flex items-center justify-around py-2 px-1">
+    <button onclick="navigate('dashboard')" class="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-brand-emerald px-2 py-1">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Beranda</span>
+    </button>
+    <button onclick="navigate('gudep')" class="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-slate-500 px-2 py-1">
+      <i data-lucide="school" class="w-4 h-4"></i><span>Gudep</span>
+    </button>
+    <button onclick="openQrModal()" class="flex flex-col items-center justify-center -mt-5 w-12 h-12 rounded-2xl bg-brand-emerald text-white shadow-lg border-2 border-amber-300">
+      <i data-lucide="qr-code" class="w-5 h-5"></i>
+    </button>
+    <button onclick="navigate('keanggotaan')" class="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-slate-500 px-2 py-1">
+      <i data-lucide="users" class="w-4 h-4"></i><span>Anggota</span>
+    </button>
+    <button onclick="navigate('kegiatan')" class="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-slate-500 px-2 py-1">
+      <i data-lucide="calendar-days" class="w-4 h-4"></i><span>Event</span>
+    </button>
+  </nav>
+
+  <!-- Modal Overlay -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div id="modal-content" class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200"></div>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Firebase SDK (Cloud Sync Gratis Selamanya - Spark Plan) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const defaultFirebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    window.firebaseSync = {
+      enabled: false, app: null, db: null, auth: null, user: null,
+      appId: typeof __app_id !== 'undefined' ? __app_id : 'simat-lampung-github',
+      async init(customConfig) {
+        const cfg = customConfig || defaultFirebaseConfig;
+        if (!cfg || !cfg.apiKey) return false;
+        try {
+          this.app = initializeApp(cfg);
+          this.db = getFirestore(this.app);
+          this.auth = getAuth(this.app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(this.auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(this.auth);
+          }
+          this.user = this.auth.currentUser;
+          this.enabled = true;
+          this.listenPublicState();
+          if (window.showToast) window.showToast('Terhubung ke Firebase Cloud (Real-time Online)!', 'success');
+          return true;
+        } catch (err) {
+          console.warn('Firebase init gagal, beralih ke mode offline:', err);
+          return false;
+        }
+      },
+      async pushState(key, data) {
+        if (!this.enabled || !this.user || !this.db) return;
+        try {
+          const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'simat_state', key);
+          await setDoc(ref, { payload: JSON.stringify(data), updatedAt: new Date().toISOString() }, { merge: true });
+        } catch (err) {
+          console.warn('Gagal sinkronisasi ke cloud:', err);
+        }
+      },
+      listenPublicState() {
+        if (!this.enabled || !this.user || !this.db) return;
+        const colRef = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'simat_state');
+        onSnapshot(colRef, (snap) => {
+          snap.forEach(d => {
+            const val = d.data();
+            if (!val?.payload) return;
+            try {
+              const parsed = JSON.parse(val.payload);
+              if (d.id === 'users' && Array.isArray(parsed)) {
+                window.simatUsers = parsed;
+                if (window.currentPage === 'pengaturan') window.renderPengaturanPage();
+              }
+              if (d.id === 'customMenus' && Array.isArray(parsed)) {
+                window.customMenus = parsed;
+                if (window.renderCustomSidebarMenus) window.renderCustomSidebarMenus();
+              }
+              if (d.id === 'roles' && parsed && typeof parsed === 'object') {
+                window.rolePermissions = parsed;
+              }
+            } catch (e) {}
+          });
+        }, (err) => console.warn('onSnapshot error:', err));
+      }
+    };
+  </script>
   <script>
-    // ===================== STATE & DATA AWAL =====================
-    let currentUser = null;
-    let currentPage = 'dashboard';
-    let currentRegion = 'all';
-    let searchQuery = '';
-    let growthChartInstance = null;
+    // ==============================
+    // 1. DATA AWAL & STATE APLIKASI
+    // ==============================
+    const defaultUsers = [
+      { id: 1, nama: 'Superadmin SIMAT', username: 'superadmin', email: 'superadmin@simat-lampung.id', password: 'admin123', role: 'Superadmin', sakocab: 'Semua', status: 'Aktif' },
+      { id: 2, nama: 'Admin Sakocab Bandar Lampung', username: 'sakocab', email: 'sakocab@simat-lampung.id', password: 'sakocab123', role: 'Admin Sakocab', sakocab: 'Bandar Lampung', status: 'Aktif' },
+      { id: 3, nama: 'Admin Gudep SDIT Permata Bunda', username: 'gudep', email: 'gudep@simat-lampung.id', password: 'gudep123', role: 'Admin Gudep', sakocab: 'Bandar Lampung', status: 'Aktif' }
+    ];
 
-    const tableState = {
-      gudep: { page: 1, limit: 5, search: '' },
-      anggota: { page: 1, limit: 5, search: '' },
-      keuangan: { page: 1, limit: 5, search: '' },
-      surat: { page: 1, limit: 5, search: '' }
+    const defaultRolePermissions = {
+      'Superadmin': ['dashboard','organisasi','gudep','adm_gudep','keanggotaan','kegiatan','perkemahan','pembinaan','karakter','peta','prestasi','library','keuangan','monev','publikasi','laporan','pengaturan'],
+      'Admin Sakocab': ['dashboard','organisasi','gudep','adm_gudep','keanggotaan','kegiatan','perkemahan','pembinaan','karakter','peta','prestasi','library','keuangan','monev','publikasi','laporan'],
+      'Admin Gudep': ['dashboard','gudep','adm_gudep','keanggotaan','kegiatan','perkemahan','pembinaan','karakter','library','laporan']
     };
 
-    const sampleGudep = [
-      { no: '01.001 / 01.002', nama: 'SDIT Permata Bunda', jenjang: 'Siaga / Penggalang', cabang: 'Bandar Lampung', anggota: 145, status: 'Tervalidasi' },
-      { no: '01.015 / 01.016', nama: 'SMPIT Fitrah Insani', jenjang: 'Penggalang', cabang: 'Bandar Lampung', anggota: 180, status: 'Tervalidasi' },
-      { no: '02.005 / 02.006', nama: 'SDIT Harapan Umat', jenjang: 'Siaga / Penggalang', cabang: 'Lampung Selatan', anggota: 112, status: 'Menunggu' },
-      { no: '03.008 / 03.009', nama: 'SMAIT Baitul Muslim', jenjang: 'Penegak', cabang: 'Metro', anggota: 96, status: 'Tervalidasi' },
-      { no: '04.003 / 04.004', nama: 'SMPIT Insan Mulia', jenjang: 'Penggalang', cabang: 'Pringsewu', anggota: 130, status: 'Menunggu' },
-      { no: '01.021 / 01.022', nama: 'SMAIT Ar Raihan', jenjang: 'Penegak', cabang: 'Bandar Lampung', anggota: 88, status: 'Tervalidasi' }
+    const defaultGudep = [
+      { id: 1, kode: '18.01.001-002', nama: 'SDIT Permata Bunda 1', sakocab: 'Bandar Lampung', jenjang: 'Siaga & Penggalang', kamabigus: 'H. Ahmad Fauzi, M.Pd', anggota: 245, status: 'Aktif', lat: -5.3824, lng: 105.2581, akreditasi: 'A' },
+      { id: 2, kode: '18.01.015-016', nama: 'SMPIT Baitul Jannah', sakocab: 'Bandar Lampung', jenjang: 'Penggalang', kamabigus: 'Ust. Rahmat Hidayat', anggota: 312, status: 'Aktif', lat: -5.3941, lng: 105.2145, akreditasi: 'A' },
+      { id: 3, kode: '18.02.003-004', nama: 'SMAIT Al-Kautsar Metro', sakocab: 'Metro', jenjang: 'Penegak', kamabigus: 'Dra. Siti Maryam', anggota: 198, status: 'Aktif', lat: -5.1131, lng: 105.3067, akreditasi: 'A' },
+      { id: 4, kode: '18.03.007-008', nama: 'SDIT Harapan Insani', sakocab: 'Lampung Selatan', jenjang: 'Siaga', kamabigus: 'Budi Santoso, S.Pd', anggota: 140, status: 'Aktif', lat: -5.7336, lng: 105.5952, akreditasi: 'B' },
+      { id: 5, kode: '18.04.011-012', nama: 'SMPIT Insan Kamil', sakocab: 'Lampung Tengah', jenjang: 'Penggalang', kamabigus: 'M. Yusuf, M.Pd.I', anggota: 215, status: 'Aktif', lat: -4.9625, lng: 105.2163, akreditasi: 'A' },
+      { id: 6, kode: '18.05.005-006', nama: 'SDIT Cahaya Madani', sakocab: 'Pringsewu', jenjang: 'Siaga & Penggalang', kamabigus: 'Rina Marlina, S.Pd', anggota: 164, status: 'Perlu Update', lat: -5.3589, lng: 104.9746, akreditasi: 'B' }
     ];
 
-    const sampleMembers = [
-      { nta: '18.01.001.0101', nama: 'Ahmad Fauzi', gudep: 'SDIT Permata Bunda', cabang: 'Bandar Lampung', golongan: 'Penggalang', tingkat: 'Ramu', status: 'Aktif' },
-      { nta: '18.01.015.0204', nama: 'Siti Aisyah', gudep: 'SMPIT Fitrah Insani', cabang: 'Bandar Lampung', golongan: 'Penggalang', tingkat: 'Terap', status: 'Aktif' },
-      { nta: '18.02.005.0088', nama: 'Rizky Pratama', gudep: 'SDIT Harapan Umat', cabang: 'Lampung Selatan', golongan: 'Siaga', tingkat: 'Tata', status: 'Aktif' },
-      { nta: '18.03.008.0312', nama: 'Nabila Putri', gudep: 'SMAIT Baitul Muslim', cabang: 'Metro', golongan: 'Penegak', tingkat: 'Bantara', status: 'Aktif' },
-      { nta: '18.04.003.0145', nama: 'Fajar Ramadhan', gudep: 'SMPIT Insan Mulia', cabang: 'Pringsewu', golongan: 'Penggalang', tingkat: 'Rakit', status: 'Cuti' }
+    const defaultAnggota = [
+      { id: 1, nta: '18.01.2026.0101', nama: 'Muhammad Al-Fatih', gudep: 'SMPIT Baitul Jannah', sakocab: 'Bandar Lampung', golongan: 'Penggalang', tingkatan: 'Terap', status: 'Aktif' },
+      { id: 2, nta: '18.01.2026.0102', nama: 'Aisyah Nur Rahma', gudep: 'SDIT Permata Bunda 1', sakocab: 'Bandar Lampung', golongan: 'Siaga', tingkatan: 'Tata', status: 'Aktif' },
+      { id: 3, nta: '18.02.2026.0201', nama: 'Fajar Ramadhan', gudep: 'SMAIT Al-Kautsar Metro', sakocab: 'Metro', golongan: 'Penegak', tingkatan: 'Laksana', status: 'Aktif' },
+      { id: 4, nta: '18.03.2026.0301', nama: 'Zahra Amelia', gudep: 'SDIT Harapan Insani', sakocab: 'Lampung Selatan', golongan: 'Siaga', tingkatan: 'Bantu', status: 'Aktif' },
+      { id: 5, nta: '18.04.2026.0401', nama: 'Rizky Pratama', gudep: 'SMPIT Insan Kamil', sakocab: 'Lampung Tengah', golongan: 'Penggalang', tingkatan: 'Rakit', status: 'Aktif' },
+      { id: 6, nta: '18.05.2026.0501', nama: 'Nadia Safira', gudep: 'SDIT Cahaya Madani', sakocab: 'Pringsewu', golongan: 'Penggalang', tingkatan: 'Ramu', status: 'Aktif' }
     ];
 
-    const sampleTransactions = [
-      { tanggal: '12 Des 2026', ket: 'Iuran Tahunan SAKO Cabang Bandar Lampung', jenis: 'Masuk', nominal: 4500000 },
-      { tanggal: '15 Des 2026', ket: 'Pengadaan Tenda Regu & Alat Survival', jenis: 'Keluar', nominal: 1850000 },
-      { tanggal: '18 Des 2026', ket: 'Donasi Kemah Ukhuwah Wilayah', jenis: 'Masuk', nominal: 3200000 },
-      { tanggal: '20 Des 2026', ket: 'Cetak Buku Saku SKU & Panduan', jenis: 'Keluar', nominal: 950000 },
-      { tanggal: '22 Des 2026', ket: 'Sponsor Kegiatan Lomba Tingkat SIT', jenis: 'Masuk', nominal: 2500000 }
+    const defaultKegiatan = [
+      { id: 1, nama: 'Kemah Ukhuwah Wilayah Lampung 2026', tanggal: '2026-11-12', lokasi: 'Bumi Perkemahan Tahura', sakocab: 'Semua', peserta: 1250, status: 'Terjadwal' },
+      { id: 2, nama: 'Kursus Mahir Dasar (KMD) Pembina SIT', tanggal: '2026-09-20', lokasi: 'Bandar Lampung', sakocab: 'Bandar Lampung', peserta: 120, status: 'Selesai' },
+      { id: 3, nama: 'Jambore Daerah Sako SIT Metro', tanggal: '2026-12-05', lokasi: 'Kota Metro', sakocab: 'Metro', peserta: 480, status: 'Pendaftaran' },
+      { id: 4, nama: 'Bakti Sosial & Ekspedisi Peduli Lingkungan', tanggal: '2026-10-18', lokasi: 'Kalianda, Lamsel', sakocab: 'Lampung Selatan', peserta: 320, status: 'Berjalan' }
     ];
 
-    const sampleLetters = [
-      { no: '012/SAKO-LPG/XII/2026', perihal: 'Undangan Kemah Ukhuwah Wilayah III', jenis: 'Keluar', tanggal: '10 Des 2026', tujuan: 'Seluruh SAKO Cabang' },
-      { no: '045/KWARDA/XII/2026', perihal: 'Edaran Pengumpulan Data Potensi Anggota', jenis: 'Masuk', tanggal: '14 Des 2026', tujuan: 'SAKO Daerah SIT' },
-      { no: '013/SAKO-LPG/XII/2026', perihal: 'SK Pengesahan Pengurus Gudep 01.001', jenis: 'Keluar', tanggal: '19 Des 2026', tujuan: 'SDIT Permata Bunda' }
-    ];
-
-    const activityLogs = [
-      { waktu: 'Hari ini, 13:10', teks: 'Admin Daerah masuk ke sistem SIMAT' },
-      { waktu: 'Hari ini, 11:45', teks: 'Validasi data anggota SMPIT Fitrah Insani selesai' },
-      { waktu: 'Kemarin, 16:20', teks: 'Transaksi masuk Sponsor Lomba Tingkat SIT (Rp 2.500.000)' }
-    ];
-
-    const navItems = [
-      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
-      { id: 'gudep', label: 'Data Gudep', icon: 'tent' },
-      { id: 'anggota', label: 'Data Anggota', icon: 'users' },
-      { id: 'keuangan', label: 'Keuangan & Kas', icon: 'wallet' },
-      { id: 'surat', label: 'Persuratan & SK', icon: 'mail' },
-      { id: 'laporan', label: 'Laporan & Ekspor', icon: 'file-bar-chart' },
-      { id: 'pengaturan', label: 'Pengaturan Sistem', icon: 'settings' }
-    ];
-
-    // ===================== AUTENTIKASI & NAVIGASI =====================
-    function handleLogin(e) {
-      e.preventDefault();
-      const user = document.getElementById('login-user').value.trim();
-      const role = document.getElementById('login-role').value;
-      currentUser = {
-        name: user.split('@')[0].toUpperCase(),
-        email: user,
-        role: role
-      };
-      document.getElementById('user-display-name').textContent = currentUser.name;
-      document.getElementById('user-display-role').textContent = currentUser.role;
-      document.getElementById('user-avatar-init').textContent = currentUser.name.slice(0, 2);
-
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-      logActivity(`${currentUser.role} (${currentUser.name}) berhasil login`);
-      renderSidebar();
-      navigateTo('dashboard');
-      showToast(`Selamat datang, ${currentUser.name}!`, 'success');
-    }
-
-    function handleLogout() {
-      currentUser = null;
-      document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('login-screen').classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function toggleSidebar() {
-      const sb = document.getElementById('sidebar');
-      const ov = document.getElementById('sidebar-overlay');
-      sb.classList.toggle('-translate-x-full');
-      ov.classList.toggle('hidden');
-    }
-
-    function renderSidebar() {
-      const nav = document.getElementById('sidebar-nav');
-      nav.innerHTML = navItems.map(item => {
-        const active = currentPage === item.id;
-        return `
-          <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition ${active ? 'bg-gradient-to-r from-amber-500/25 to-red-500/20 text-amber-300 border border-amber-400/30 font-bold shadow-sm' : 'text-red-100/80 hover:bg-white/10 hover:text-white'}">
-            <i data-lucide="${item.icon}" class="w-4 h-4 ${active ? 'text-amber-400' : ''}"></i>
-            <span>${item.label}</span>
-          </button>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function navigateTo(page) {
-      currentPage = page;
-      renderSidebar();
-      if (window.innerWidth < 1024) {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('sidebar-overlay').classList.add('hidden');
+    // State Persistensi LocalStorage
+    const loadState = (key, fallback) => {
+      try { const v = localStorage.getItem('simat_' + key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+    };
+    const saveState = (key, val) => {
+      try { localStorage.setItem('simat_' + key, JSON.stringify(val)); } catch {}
+      if (window.firebaseSync && window.firebaseSync.enabled && ['users','customMenus','roles'].includes(key)) {
+        window.firebaseSync.pushState(key, val);
       }
-      if (page === 'dashboard') renderDashboard();
-      else if (page === 'gudep') renderGudepPage();
-      else if (page === 'anggota') renderAnggotaPage();
-      else if (page === 'keuangan') renderKeuanganPage();
-      else if (page === 'surat') renderSuratPage();
-      else if (page === 'laporan') renderLaporanPage();
-      else if (page === 'pengaturan') renderPengaturanPage();
-    }
+    };
 
-    function changeRegion(val) {
-      currentRegion = val;
-      navigateTo(currentPage);
-      showToast(`Filter wilayah diubah: ${val === 'all' ? 'Semua Wilayah' : val}`, 'info');
-    }
+    window.simatUsers = loadState('users', defaultUsers);
+    window.rolePermissions = loadState('roles', defaultRolePermissions);
+    window.customMenus = loadState('customMenus', []);
+    let gudepData = loadState('gudep', defaultGudep);
+    let anggotaData = loadState('anggota', defaultAnggota);
+    let kegiatanData = loadState('kegiatan', defaultKegiatan);
+    let admData = loadState('admData', {
+      pendaftaran: [{ id: 1, nama: 'Hamzah Al-Ayyubi', ttl: 'Bandar Lampung, 12-03-2013', alamat: 'Jl. Pramuka No. 10', ortu: 'H. Sulaiman', tanggal: '2026-08-01' }],
+      induk: [{ id: 1, nta: '18.01.001.0012', nama: 'Muhammad Al-Fatih', golongan: 'Penggalang', tglMasuk: '2024-07-15', regu: 'Rajawali' }],
+      inventaris: [{ id: 1, kode: 'INV-001', barang: 'Tenda Dome Kapasitas 6', jumlah: 8, kondisi: 'Baik', lokasi: 'Gudang Gudep' }],
+      tku: [{ id: 1, nama: 'Aisyah Nur Rahma', tingkatan: 'Siaga Tata', tglLantik: '2026-05-10', penguji: 'Bunda Rina' }],
+      tkk: [{ id: 1, nama: 'Fajar Ramadhan', jenis: 'TKK P3K (Purwa)', tglLantik: '2026-06-14', penguji: 'Kak Rahmat' }],
+      bagan: [{ id: 1, jabatan: 'Kamabigus', nama: 'H. Ahmad Fauzi, M.Pd', masaBakti: '2025–2028' }],
+      logbook: [{ id: 1, tanggal: '2026-08-17', peristiwa: 'Upacara Hari Kemerdekaan RI ke-81 & Pengibaran Bendera', catatan: 'Berjalan khidmat' }],
+      kas: [{ id: 1, tanggal: '2026-08-05', uraian: 'Iuran Regu Bulan Agustus', masuk: 450000, keluar: 0 }],
+      agenda: [{ id: 1, noSurat: '012/Gudep-001/VIII/2026', jenis: 'Keluar', perihal: 'Undangan Kemah Ukhuwah', tujuan: 'Orang Tua Wali' }],
+      ekspedisi: [{ id: 1, tanggal: '2026-08-06', noSurat: '012/Gudep-001/VIII/2026', penerima: 'Wali Murid Kelas 7', paraf: 'Terkirim' }],
+      notulen: [{ id: 1, tanggal: '2026-08-02', agenda: 'Rapat Persiapan Perkemahan', keputusan: 'Disepakati lokasi di Tahura' }],
+      tamu: [{ id: 1, tanggal: '2026-08-10', nama: 'Kak Dr. Hendra', instansi: 'Kwarcab Bandar Lampung', keperluan: 'Visitasi Akreditasi' }],
+      hadir: [{ id: 1, tanggal: '2026-08-14', regu: 'Rajawali', hadir: 9, tabungan: 90000 }],
+      mingguan: [{ id: 1, tanggal: '2026-08-14', materi: 'Pionering & Tali Temali', pembina: 'Kak Rahmat', keterangan: 'Terlaksana' }],
+      triwulan: [{ id: 1, periode: 'Triwulan III 2026', program: 'Ujian SKU Ramu & Rakit', target: '80% Peserta', status: 'Berjalan' }],
+      tahunan: [{ id: 1, tahun: '2026/2027', program: 'Kemah Ukhuwah Wilayah & Pelantikan', anggaran: 'Rp 15.000.000', status: 'Terjadwal' }]
+    });
 
-    function handleGlobalSearch(val) {
-      searchQuery = val;
-      if (['gudep', 'anggota', 'keuangan', 'surat'].includes(currentPage)) {
-        tableState[currentPage].search = val;
-        tableState[currentPage].page = 1;
-        navigateTo(currentPage);
-      }
-    }
+    let currentUser = null;
+    let currentRole = 'Superadmin';
+    let currentRegion = 'all';
+    window.currentPage = 'dashboard';
+    let currentAdmTab = 'pendaftaran';
+    let searchQuery = '';
+    let activeCharts = [];
+    let leafletMap = null;
 
-    function logActivity(teks) {
+    // ==============================
+    // 2. SAPAAN & QUOTES LOGIN
+    // ==============================
+    const scoutQuotes = [
+      '"Satyaku Kudarmakan, Darmaku Kubaktikan — terus bergerak menebar manfaat."',
+      '"Seorang Pramuka tidak pernah terkejut; ia tahu apa yang harus dilakukan saat sesuatu yang tak terduga terjadi."',
+      '"Ikhlas Bakti Bina Bangsa, Berbudi Bawa Laksana."',
+      '"Mendidik generasi Qur’ani yang tangguh, mandiri, berakhlak mulia, dan cinta tanah air."'
+    ];
+
+    function updateLoginGreeting() {
       const now = new Date();
-      const time = now.toTimeString().slice(0, 5);
-      activityLogs.unshift({ waktu: `Hari ini, ${time}`, teks });
-      if (activityLogs.length > 10) activityLogs.pop();
+      const hour = now.getHours();
+      let greet = 'Selamat Malam, Pandu Hebat!';
+      let icon = 'moon';
+      if (hour >= 4 && hour < 11) { greet = 'Selamat Pagi, Pandu Hebat!'; icon = 'sun'; }
+      else if (hour >= 11 && hour < 15) { greet = 'Selamat Siang, Pandu Hebat!'; icon = 'sun'; }
+      else if (hour >= 15 && hour < 18) { greet = 'Selamat Sore, Pandu Hebat!'; icon = 'sunset'; }
+      const gEl = document.getElementById('dynamic-greeting');
+      const cEl = document.getElementById('dynamic-clock');
+      const iEl = document.getElementById('greeting-icon');
+      const qEl = document.getElementById('dynamic-quote');
+      if (gEl) gEl.textContent = greet;
+      if (cEl) cEl.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+      if (iEl) iEl.setAttribute('data-lucide', icon);
+      if (qEl && !qEl.dataset.set) {
+        qEl.textContent = scoutQuotes[Math.floor(Math.random() * scoutQuotes.length)];
+        qEl.dataset.set = '1';
+      }
+      if (window.lucide) lucide.createIcons();
     }
 
-    // ===================== HELPER TABEL, MODAL & TOAST =====================
-    function buildTableToolbar(key, total, showLimit = true) {
-      const st = tableState[key];
-      return `
-        <div class="px-5 py-3.5 border-b border-red-100 flex flex-wrap items-center justify-between gap-3 bg-white">
-          <div class="flex items-center gap-2 text-xs text-slate-600">
-            ${showLimit ? `
-              <span>Tampilkan</span>
-              <select onchange="changeTableLimit('${key}', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 font-semibold text-brand-dark outline-none">
-                <option value="5" ${st.limit === 5 ? 'selected' : ''}>5</option>
-                <option value="10" ${st.limit === 10 ? 'selected' : ''}>10</option>
-                <option value="25" ${st.limit === 25 ? 'selected' : ''}>25</option>
-              </select>
-              <span>dari <strong>${total}</strong> data</span>
-            ` : `<span>Total: <strong>${total}</strong> data</span>`}
-          </div>
-          <div class="relative">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2"></i>
-            <input type="text" value="${st.search}" oninput="searchTable('${key}', this.value)" placeholder="Cari di tabel..."
-              class="pl-8 pr-3 py-1.5 w-48 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition" />
-          </div>
-        </div>
-      `;
-    }
+    // ==============================
+    // 3. HELPER UI (TOAST, MODAL, EXPORT)
+    // ==============================
+    window.showToast = function(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-brand-dark text-white border-amber-400',
+        error: 'bg-red-700 text-white border-red-300',
+        info: 'bg-amber-600 text-white border-amber-200'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border-l-4 text-xs font-semibold flex items-center gap-2 transition-all ${colors[type] || colors.success}`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    };
 
-    function buildTablePaginationFooter(key, total) {
-      const st = tableState[key];
-      const totalPages = Math.max(1, Math.ceil(total / st.limit));
-      const start = total === 0 ? 0 : (st.page - 1) * st.limit + 1;
-      const end = Math.min(total, st.page * st.limit);
-      return `
-        <div class="px-5 py-3 border-t border-red-100 bg-red-50/30 flex items-center justify-between text-xs text-slate-600">
-          <div>Menampilkan <strong>${start}–${end}</strong> dari <strong>${total}</strong></div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="changeTablePage('${key}', ${st.page - 1})" ${st.page <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white disabled:opacity-40 hover:bg-red-50 font-semibold">Prev</button>
-            <span class="px-2.5 py-1 rounded-lg bg-brand-emerald text-white font-bold">${st.page} / ${totalPages}</span>
-            <button onclick="changeTablePage('${key}', ${st.page + 1})" ${st.page >= totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white disabled:opacity-40 hover:bg-red-50 font-semibold">Next</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function changeTableLimit(key, val) {
-      tableState[key].limit = parseInt(val, 10);
-      tableState[key].page = 1;
-      navigateTo(key);
-    }
-    function changeTablePage(key, page) {
-      tableState[key].page = Math.max(1, page);
-      navigateTo(key);
-    }
-    function searchTable(key, val) {
-      tableState[key].search = val;
-      tableState[key].page = 1;
-      navigateTo(key);
+    function openModal(html) {
+      const overlay = document.getElementById('modal-overlay');
+      const content = document.getElementById('modal-content');
+      content.innerHTML = html;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeModal() {
@@ -471,723 +583,690 @@
       overlay.classList.remove('flex');
     }
 
-    function showToast(msg, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const colors = {
-        success: 'bg-brand-dark text-white border-amber-400',
-        info: 'bg-amber-500 text-brand-dark border-red-700',
-        error: 'bg-red-700 text-white border-red-900'
-      };
-      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border-l-4 text-xs font-semibold animate-fade-in ${colors[type] || colors.success}`;
-      el.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 shrink-0 text-amber-300"></i><span>${msg}</span>`;
-      container.appendChild(el);
-      lucide.createIcons();
-      setTimeout(() => el.remove(), 3200);
+    function exportToExcel(data, filename = 'data-simat') {
+      if (!window.XLSX) return showToast('Library Excel belum termuat.', 'error');
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data');
+      XLSX.writeFile(wb, `${filename}.xlsx`);
+      showToast(`Berhasil mengunduh ${filename}.xlsx`, 'success');
     }
 
-    // ===================== DASHBOARD =====================
-    function renderDashboard() {
-      const totalAnggota = sampleGudep.reduce((s, g) => s + g.anggota, 0);
-      const tervalidasi = sampleGudep.filter(g => g.status === 'Tervalidasi').length;
-      const saldoKas = sampleTransactions.filter(t => t.jenis === 'Masuk').reduce((s, t) => s + t.nominal, 0) -
-                       sampleTransactions.filter(t => t.jenis === 'Keluar').reduce((s, t) => s + t.nominal, 0);
-
-      const main = document.getElementById('main-content');
-      main.innerHTML = `
-        <!-- Hero Banner -->
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#5C0B0B] via-[#991B1B] to-[#D97706] p-6 text-white shadow-lg">
-          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-extrabold tracking-tight">Salam Pramuka! Siap Mengelola Data?</h1>
-              <p class="text-xs text-amber-100 mt-1 max-w-xl">Pantau perkembangan Gugus Depan, data anggota, kas daerah, dan administrasi persuratan secara terpadu.</p>
-              <div class="flex flex-wrap items-center gap-2.5 mt-4">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-amber-200 text-[11px] font-bold border border-amber-300/30">
-                  <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400 icon-campfire-glow"></i> Survival Spirit
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-amber-200 text-[11px] font-bold border border-amber-300/30">
-                  <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-300 icon-compass-swing"></i> Adventure Mode
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-amber-200 text-[11px] font-bold border border-amber-300/30">
-                  <i data-lucide="mountain" class="w-3.5 h-3.5 text-white icon-survival-float"></i> Kepanduan SIT
-                </span>
-              </div>
-            </div>
-            <button onclick="navigateTo('gudep')" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-brand-dark font-extrabold text-xs shadow-md transition self-start shrink-0">
-              Kelola Data Gudep →
-            </button>
-          </div>
-          <i data-lucide="tent" class="w-40 h-40 text-white/10 absolute -right-6 -bottom-8 icon-survival-float pointer-events-none"></i>
-        </div>
-
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex items-center justify-between">
-            <div>
-              <div class="text-[11px] font-bold text-slate-500 uppercase">Total Gudep</div>
-              <div class="text-2xl font-extrabold text-brand-dark mt-1">${sampleGudep.length}</div>
-              <div class="text-[11px] text-amber-600 font-semibold mt-0.5">${tervalidasi} Tervalidasi</div>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-red-50 text-brand-emerald flex items-center justify-center"><i data-lucide="tent" class="w-6 h-6"></i></div>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex items-center justify-between">
-            <div>
-              <div class="text-[11px] font-bold text-slate-500 uppercase">Total Anggota</div>
-              <div class="text-2xl font-extrabold text-brand-dark mt-1">${totalAnggota}</div>
-              <div class="text-[11px] text-amber-600 font-semibold mt-0.5">+12% semester ini</div>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="users" class="w-6 h-6"></i></div>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex items-center justify-between">
-            <div>
-              <div class="text-[11px] font-bold text-slate-500 uppercase">Saldo Kas Daerah</div>
-              <div class="text-xl font-extrabold text-brand-emerald mt-1">Rp ${saldoKas.toLocaleString('id-ID')}</div>
-              <div class="text-[11px] text-slate-500 font-medium mt-0.5">${sampleTransactions.length} transaksi tercatat</div>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-red-50 text-brand-emerald flex items-center justify-center"><i data-lucide="wallet" class="w-6 h-6"></i></div>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex items-center justify-between">
-            <div>
-              <div class="text-[11px] font-bold text-slate-500 uppercase">Arsip Surat & SK</div>
-              <div class="text-2xl font-extrabold text-brand-dark mt-1">${sampleLetters.length}</div>
-              <div class="text-[11px] text-amber-600 font-semibold mt-0.5">Masuk & Keluar</div>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="mail" class="w-6 h-6"></i></div>
-          </div>
-        </div>
-
-        <!-- Grafik & Log Aktivitas -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-red-100 shadow-sm">
-            <h2 class="text-sm font-bold text-brand-dark mb-3 flex items-center gap-2">
-              <i data-lucide="trending-up" class="w-4 h-4 text-brand-emerald"></i> Pertumbuhan Anggota 2026
-            </h2>
-            <div class="h-64"><canvas id="growthChart"></canvas></div>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex flex-col">
-            <h2 class="text-sm font-bold text-brand-dark mb-3 flex items-center gap-2">
-              <i data-lucide="activity" class="w-4 h-4 text-amber-500"></i> Aktivitas Terbaru
-            </h2>
-            <div class="space-y-3 flex-1 overflow-y-auto text-xs">
-              ${activityLogs.slice(0, 5).map(log => `
-                <div class="flex gap-2.5 pb-2.5 border-b border-slate-100 last:border-0">
-                  <span class="w-2 h-2 rounded-full bg-brand-emerald mt-1.5 shrink-0"></span>
-                  <div>
-                    <div class="font-semibold text-slate-700">${log.teks}</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">${log.waktu}</div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-      lucide.createIcons();
-      initGrowthChart();
+    function exportToPDF(title, headers, rows, filename = 'laporan-simat') {
+      if (!window.jspdf) return showToast('Library PDF belum termuat.', 'error');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFillColor(153, 27, 27);
+      doc.rect(0, 0, 210, 22, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.text('SIMAT PRAMUKA SIT LAMPUNG', 14, 10);
+      doc.setFontSize(9);
+      doc.text(title, 14, 16);
+      doc.autoTable({ startY: 28, head: [headers], body: rows, headStyles: { fillColor: [185, 28, 28] }, styles: { fontSize: 8 } });
+      doc.save(`${filename}.pdf`);
+      showToast(`Berhasil mengunduh ${filename}.pdf`, 'success');
     }
 
-    function initGrowthChart() {
-      const ctx = document.getElementById('growthChart');
-      if (!ctx) return;
-      if (growthChartInstance) growthChartInstance.destroy();
-      growthChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: ['Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
-          datasets: [{
-            label: 'Jumlah Anggota Aktif',
-            data: [520, 580, 610, 655, 705, 751],
-            borderColor: '#B91C1C',
-            backgroundColor: 'rgba(234, 179, 8, 0.22)',
-            borderWidth: 3,
-            pointBackgroundColor: '#EAB308',
-            pointBorderColor: '#7F1D1D',
-            pointRadius: 5,
-            fill: true,
-            tension: 0.35
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { beginAtZero: false, grid: { color: '#FEE2E2' } },
-            x: { grid: { display: false } }
-          }
+    // ==============================
+    // 4. AUTENTIKASI & RBAC
+    // ==============================
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim().toLowerCase();
+      const p = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      const found = window.simatUsers.find(x => (x.username.toLowerCase() === u || x.email.toLowerCase() === u) && x.password === p);
+      if (!found) {
+        errEl.textContent = 'Username/Email atau kata sandi tidak sesuai!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (found.status !== 'Aktif') {
+        errEl.textContent = 'Akun ini sedang dinonaktifkan oleh Superadmin.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      currentUser = found;
+      currentRole = found.role;
+      localStorage.setItem('simat_session', JSON.stringify(found));
+      enterApp();
+      showToast(`Selamat datang, ${found.nama}!`, 'success');
+    }
+
+    function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('topbar-role-name').textContent = currentUser?.nama || currentRole;
+      document.getElementById('topbar-avatar').textContent = (currentUser?.nama || currentRole).split(' ').map(s => s[0]).join('').slice(0,2).toUpperCase();
+      const rs = document.getElementById('role-switcher');
+      if (rs) rs.value = currentRole;
+      applyRoleVisibility();
+      navigate('dashboard');
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('simat_session');
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      showToast('Anda telah keluar dari portal.', 'info');
+    }
+
+    function handleRoleChange(role) {
+      currentRole = role;
+      document.getElementById('topbar-role-name').textContent = role;
+      applyRoleVisibility();
+      navigate('dashboard');
+      showToast(`Mode tampilan diubah ke ${role}`, 'info');
+    }
+
+    function applyRoleVisibility() {
+      const allowed = window.rolePermissions[currentRole] || [];
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        const key = btn.getAttribute('data-nav');
+        if (currentRole === 'Superadmin' || allowed.includes(key)) {
+          btn.classList.remove('hidden');
+        } else {
+          btn.classList.add('hidden');
         }
       });
     }
 
-    // ===================== HALAMAN GUDEP =====================
-    function renderGudepPage() {
-      const main = document.getElementById('main-content');
-      const q = (tableState.gudep.search || searchQuery || '').toLowerCase();
-      const filtered = sampleGudep.filter(g => {
-        const matchRegion = currentRegion === 'all' || g.cabang === currentRegion;
-        const matchSearch = g.nama.toLowerCase().includes(q) || g.no.toLowerCase().includes(q) || g.cabang.toLowerCase().includes(q);
-        return matchRegion && matchSearch;
-      });
-      const st = tableState.gudep;
-      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
-
-      main.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl font-extrabold text-brand-dark flex items-center gap-2">
-              <i data-lucide="tent" class="w-5 h-5 text-amber-500 icon-survival-float"></i> Data Gudep & Pangkalan SIT
-            </h1>
-            <p class="text-xs text-slate-500">Database sekolah SIT, nomor Gudep, jenjang, status validasi, dan kelengkapan.</p>
-          </div>
-          <button onclick="openAddGudepModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-scout-grad text-white text-xs font-semibold shadow-sm self-start">
-            <i data-lucide="plus" class="w-4 h-4"></i> Daftarkan Gudep
-          </button>
-        </div>
-        <div class="bg-white rounded-2xl border border-red-100 shadow-sm overflow-hidden">
-          ${buildTableToolbar('gudep', filtered.length, true)}
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-red-50/70 border-b border-red-100 text-brand-dark uppercase tracking-wider font-semibold">
-                <tr>
-                  <th class="px-5 py-3.5">Nomor Gudep</th>
-                  <th class="px-5 py-3.5">Nama Pangkalan</th>
-                  <th class="px-5 py-3.5">Jenjang</th>
-                  <th class="px-5 py-3.5">SAKO Cabang</th>
-                  <th class="px-5 py-3.5">Anggota</th>
-                  <th class="px-5 py-3.5">Status</th>
-                  <th class="px-5 py-3.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${paged.map(g => {
-                  const idx = sampleGudep.indexOf(g);
-                  return `
-                  <tr class="hover:bg-red-50/30">
-                    <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${g.no}</td>
-                    <td class="px-5 py-3.5 font-bold text-slate-800">${g.nama}</td>
-                    <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">${g.jenjang}</span></td>
-                    <td class="px-5 py-3.5 text-slate-600">${g.cabang}</td>
-                    <td class="px-5 py-3.5 font-semibold">${g.anggota}</td>
-                    <td class="px-5 py-3.5">
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${g.status === 'Tervalidasi' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-200'}">${g.status}</span>
-                    </td>
-                    <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                      <div class="inline-flex items-center gap-1.5">
-                        ${g.status === 'Menunggu' ? `<button onclick="validateGudep(${idx})" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold hover:bg-amber-100">Validasi</button>` : ''}
-                        <button onclick="deleteMainItem('gudep', ${idx})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                      </div>
-                    </td>
-                  </tr>`;
-                }).join('')}
-                ${paged.length === 0 ? `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Tidak ada data Gudep yang sesuai filter.</td></tr>` : ''}
-              </tbody>
-            </table>
-          </div>
-          ${buildTablePaginationFooter('gudep', filtered.length)}
-        </div>
-      `;
-      lucide.createIcons();
+    function handleRegionChange(region) {
+      currentRegion = region;
+      navigate(window.currentPage);
+      showToast(`Filter wilayah: ${region === 'all' ? 'Semua SAKO Cabang' : region}`, 'info');
     }
 
-    function validateGudep(idx) {
-      sampleGudep[idx].status = 'Tervalidasi';
-      logActivity(`Memvalidasi Gudep: ${sampleGudep[idx].nama}`);
-      renderGudepPage();
-      showToast('Gudep berhasil divalidasi!', 'success');
-    }
-
-    // ===================== HALAMAN ANGGOTA =====================
-    function renderAnggotaPage() {
-      const main = document.getElementById('main-content');
-      const q = (tableState.anggota.search || searchQuery || '').toLowerCase();
-      const filtered = sampleMembers.filter(m => {
-        const matchRegion = currentRegion === 'all' || m.cabang === currentRegion;
-        const matchSearch = m.nama.toLowerCase().includes(q) || m.nta.toLowerCase().includes(q) || m.gudep.toLowerCase().includes(q);
-        return matchRegion && matchSearch;
-      });
-      const st = tableState.anggota;
-      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
-
-      main.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl font-extrabold text-brand-dark flex items-center gap-2">
-              <i data-lucide="users" class="w-5 h-5 text-brand-emerald icon-survival-float"></i> Data Anggota & NTA
-            </h1>
-            <p class="text-xs text-slate-500">Daftar anggota aktif, golongan, tingkatan SKU, dan status keanggotaan.</p>
-          </div>
-          <button onclick="openAddMemberModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-scout-grad text-white text-xs font-semibold shadow-sm self-start">
-            <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Anggota
-          </button>
-        </div>
-        <div class="bg-white rounded-2xl border border-red-100 shadow-sm overflow-hidden">
-          ${buildTableToolbar('anggota', filtered.length, true)}
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-red-50/70 border-b border-red-100 text-brand-dark uppercase tracking-wider font-semibold">
-                <tr>
-                  <th class="px-5 py-3.5">NTA</th>
-                  <th class="px-5 py-3.5">Nama Lengkap</th>
-                  <th class="px-5 py-3.5">Pangkalan / Gudep</th>
-                  <th class="px-5 py-3.5">Golongan</th>
-                  <th class="px-5 py-3.5">Tingkat SKU</th>
-                  <th class="px-5 py-3.5">Status</th>
-                  <th class="px-5 py-3.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${paged.map(m => {
-                  const idx = sampleMembers.indexOf(m);
-                  return `
-                  <tr class="hover:bg-red-50/30">
-                    <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${m.nta}</td>
-                    <td class="px-5 py-3.5 font-bold text-slate-800">${m.nama}</td>
-                    <td class="px-5 py-3.5 text-slate-600">${m.gudep}</td>
-                    <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">${m.golongan}</span></td>
-                    <td class="px-5 py-3.5 font-semibold">${m.tingkat}</td>
-                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${m.status === 'Aktif' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}">${m.status}</span></td>
-                    <td class="px-5 py-3.5 text-right">
-                      <button onclick="deleteMainItem('anggota', ${idx})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${buildTablePaginationFooter('anggota', filtered.length)}
-        </div>
-      `;
-      lucide.createIcons();
-    }
-    // ===================== HALAMAN KEUANGAN =====================
-    function renderKeuanganPage() {
-      const totalMasuk = sampleTransactions.filter(t => t.jenis === 'Masuk').reduce((s, t) => s + t.nominal, 0);
-      const totalKeluar = sampleTransactions.filter(t => t.jenis === 'Keluar').reduce((s, t) => s + t.nominal, 0);
-      const saldo = totalMasuk - totalKeluar;
-      const fmt = n => 'Rp ' + n.toLocaleString('id-ID');
-      const q = (tableState.keuangan.search || searchQuery || '').toLowerCase();
-      const filtered = sampleTransactions.filter(t =>
-        t.ket.toLowerCase().includes(q) || t.jenis.toLowerCase().includes(q) || t.tanggal.toLowerCase().includes(q)
-      );
-      const st = tableState.keuangan;
-      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
-
-      const main = document.getElementById('main-content');
-      main.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl font-extrabold text-brand-dark flex items-center gap-2">
-              <i data-lucide="wallet" class="w-5 h-5 text-brand-emerald icon-survival-float"></i> Keuangan & Inventaris
-            </h1>
-            <p class="text-xs text-slate-500">Ringkasan kas daerah, pemasukan kegiatan, dan pencatatan transaksi real-time.</p>
-          </div>
-          <button onclick="openAddTxModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-scout-grad text-white text-xs font-semibold shadow-sm self-start">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i> Catat Transaksi
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white rounded-2xl p-5 border border-red-100 shadow-sm">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Saldo Kas Daerah</div>
-            <div class="text-2xl font-extrabold text-brand-emerald mt-1">${fmt(saldo)}</div>
-          </div>
-          <div class="bg-white rounded-2xl p-5 border border-red-100 shadow-sm">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Total Pemasukan</div>
-            <div class="text-2xl font-extrabold text-amber-600 mt-1">${fmt(totalMasuk)}</div>
-          </div>
-          <div class="bg-white rounded-2xl p-5 border border-red-100 shadow-sm">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Total Pengeluaran</div>
-            <div class="text-2xl font-extrabold text-brand-dark mt-1">${fmt(totalKeluar)}</div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-red-100 shadow-sm overflow-hidden">
-          ${buildTableToolbar('keuangan', filtered.length, true)}
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-red-50/70 border-b border-red-100 text-brand-dark uppercase tracking-wider font-semibold">
-                <tr>
-                  <th class="px-5 py-3.5">Tanggal</th>
-                  <th class="px-5 py-3.5">Keterangan</th>
-                  <th class="px-5 py-3.5">Jenis</th>
-                  <th class="px-5 py-3.5 text-right">Nominal</th>
-                  <th class="px-5 py-3.5 text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${paged.map(t => {
-                  const idx = sampleTransactions.indexOf(t);
-                  return `
-                  <tr class="hover:bg-red-50/30">
-                    <td class="px-5 py-3.5 text-slate-500">${t.tanggal}</td>
-                    <td class="px-5 py-3.5 font-bold text-slate-800">${t.ket}</td>
-                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${t.jenis === 'Masuk' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}">${t.jenis}</span></td>
-                    <td class="px-5 py-3.5 text-right font-mono font-bold ${t.jenis === 'Masuk' ? 'text-amber-600' : 'text-red-600'}">${t.jenis === 'Masuk' ? '+' : '-'} ${fmt(t.nominal)}</td>
-                    <td class="px-5 py-3.5 text-center">
-                      <button onclick="deleteMainItem('keuangan', ${idx})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${buildTablePaginationFooter('keuangan', filtered.length)}
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    // ===================== HALAMAN PERSURATAN & SK =====================
-    function renderSuratPage() {
-      const q = (tableState.surat.search || searchQuery || '').toLowerCase();
-      const filtered = sampleLetters.filter(l =>
-        l.no.toLowerCase().includes(q) || l.perihal.toLowerCase().includes(q) || l.tujuan.toLowerCase().includes(q)
-      );
-      const st = tableState.surat;
-      const paged = filtered.slice((st.page - 1) * st.limit, st.page * st.limit);
-
-      const main = document.getElementById('main-content');
-      main.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl font-extrabold text-brand-dark flex items-center gap-2">
-              <i data-lucide="mail" class="w-5 h-5 text-amber-500 icon-survival-float"></i> Persuratan & Arsip SK
-            </h1>
-            <p class="text-xs text-slate-500">Arsip surat masuk, surat keluar, dan surat keputusan (SK) Gugus Depan.</p>
-          </div>
-          <button onclick="openAddLetterModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-scout-grad text-white text-xs font-semibold shadow-sm self-start">
-            <i data-lucide="file-plus" class="w-4 h-4"></i> Catat Surat / SK
-          </button>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-red-100 shadow-sm overflow-hidden">
-          ${buildTableToolbar('surat', filtered.length, true)}
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-red-50/70 border-b border-red-100 text-brand-dark uppercase tracking-wider font-semibold">
-                <tr>
-                  <th class="px-5 py-3.5">Nomor Surat</th>
-                  <th class="px-5 py-3.5">Perihal</th>
-                  <th class="px-5 py-3.5">Jenis</th>
-                  <th class="px-5 py-3.5">Tanggal</th>
-                  <th class="px-5 py-3.5">Tujuan / Pengirim</th>
-                  <th class="px-5 py-3.5 text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${paged.map(l => {
-                  const idx = sampleLetters.indexOf(l);
-                  return `
-                  <tr class="hover:bg-red-50/30">
-                    <td class="px-5 py-3.5 font-mono font-semibold text-brand-dark">${l.no}</td>
-                    <td class="px-5 py-3.5 font-bold text-slate-800">${l.perihal}</td>
-                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${l.jenis === 'Masuk' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}">${l.jenis}</span></td>
-                    <td class="px-5 py-3.5 text-slate-500">${l.tanggal}</td>
-                    <td class="px-5 py-3.5 text-slate-600">${l.tujuan}</td>
-                    <td class="px-5 py-3.5 text-center">
-                      <button onclick="deleteMainItem('surat', ${idx})" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${buildTablePaginationFooter('surat', filtered.length)}
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    // ===================== HALAMAN LAPORAN & EKSPOR =====================
-    function renderLaporanPage() {
-      const main = document.getElementById('main-content');
-      main.innerHTML = `
-        <div>
-          <h1 class="text-xl font-extrabold text-brand-dark flex items-center gap-2">
-            <i data-lucide="file-bar-chart" class="w-5 h-5 text-brand-emerald icon-survival-float"></i> Laporan & Ekspor Data
-          </h1>
-          <p class="text-xs text-slate-500">Unduh rekapitulasi data dalam format CSV yang siap dibuka di Microsoft Excel.</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex flex-col justify-between gap-4">
-            <div>
-              <div class="w-10 h-10 rounded-xl bg-red-50 text-brand-emerald flex items-center justify-center mb-3"><i data-lucide="tent" class="w-5 h-5"></i></div>
-              <h3 class="font-bold text-brand-dark text-sm">Rekap Data Gudep</h3>
-              <p class="text-xs text-slate-500 mt-1">Berisi ${sampleGudep.length} pangkalan sekolah SIT beserta status validasi dan jumlah anggota.</p>
-            </div>
-            <button onclick="exportCSV('gudep')" class="w-full py-2 rounded-xl btn-scout-grad text-white text-xs font-semibold">Unduh CSV Gudep</button>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex flex-col justify-between gap-4">
-            <div>
-              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i data-lucide="users" class="w-5 h-5"></i></div>
-              <h3 class="font-bold text-brand-dark text-sm">Rekap Data Anggota</h3>
-              <p class="text-xs text-slate-500 mt-1">Berisi ${sampleMembers.length} anggota aktif lengkap dengan NTA, golongan, dan tingkat SKU.</p>
-            </div>
-            <button onclick="exportCSV('anggota')" class="w-full py-2 rounded-xl btn-scout-grad text-white text-xs font-semibold">Unduh CSV Anggota</button>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm flex flex-col justify-between gap-4">
-            <div>
-              <div class="w-10 h-10 rounded-xl bg-red-50 text-brand-emerald flex items-center justify-center mb-3"><i data-lucide="wallet" class="w-5 h-5"></i></div>
-              <h3 class="font-bold text-brand-dark text-sm">Laporan Keuangan Kas</h3>
-              <p class="text-xs text-slate-500 mt-1">Berisi ${sampleTransactions.length} catatan pemasukan dan pengeluaran kas daerah.</p>
-            </div>
-            <button onclick="exportCSV('keuangan')" class="w-full py-2 rounded-xl btn-scout-grad text-white text-xs font-semibold">Unduh CSV Keuangan</button>
-          </div>
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    function exportCSV(type) {
-      let csv = '';
-      if (type === 'gudep') {
-        csv = 'No Gudep,Nama Pangkalan,Jenjang,Cabang,Anggota,Status\n' +
-          sampleGudep.map(g => `"${g.no}","${g.nama}","${g.jenjang}","${g.cabang}",${g.anggota},"${g.status}"`).join('\n');
-      } else if (type === 'anggota') {
-        csv = 'NTA,Nama,Gudep,Cabang,Golongan,Tingkat,Status\n' +
-          sampleMembers.map(m => `"${m.nta}","${m.nama}","${m.gudep}","${m.cabang}","${m.golongan}","${m.tingkat}","${m.status}"`).join('\n');
-      } else if (type === 'keuangan') {
-        csv = 'Tanggal,Keterangan,Jenis,Nominal\n' +
-          sampleTransactions.map(t => `"${t.tanggal}","${t.ket}","${t.jenis}",${t.nominal}`).join('\n');
+    function handleSearch(val) {
+      searchQuery = val.toLowerCase();
+      if (['gudep', 'keanggotaan', 'kegiatan', 'adm_gudep'].includes(window.currentPage)) {
+        navigate(window.currentPage);
       }
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `SIMAT_${type}_2026.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      logActivity(`Mengekspor laporan CSV: ${type}`);
-      showToast(`File SIMAT_${type}_2026.csv berhasil diunduh!`, 'success');
     }
 
-    // ===================== HALAMAN PENGATURAN =====================
-    function renderPengaturanPage() {
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      const labels = document.querySelectorAll('.sidebar-label');
+      if (sb.classList.contains('w-64')) {
+        sb.classList.remove('w-64');
+        sb.classList.add('w-20');
+        labels.forEach(l => l.classList.add('hidden'));
+      } else {
+        sb.classList.remove('w-20');
+        sb.classList.add('w-64');
+        labels.forEach(l => l.classList.remove('hidden'));
+      }
+    }
+
+    function toggleAdmSubmenu() {
+      const sub = document.getElementById('adm-submenu');
+      const ch = document.getElementById('adm-chevron');
+      sub.classList.toggle('hidden');
+      ch.classList.toggle('rotate-180');
+      navigate('adm_gudep');
+    }
+
+    function openAdmTab(tab) {
+      currentAdmTab = tab;
+      navigate('adm_gudep');
+    }
+
+    function destroyCharts() {
+      activeCharts.forEach(c => { try { c.destroy(); } catch {} });
+      activeCharts = [];
+      if (leafletMap) { try { leafletMap.remove(); } catch {} leafletMap = null; }
+    }
+
+    function navigate(page) {
+      window.currentPage = page;
+      destroyCharts();
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-white/15', 'text-white', 'font-bold');
+        btn.classList.add('text-amber-50/85');
+        if (btn.getAttribute('data-nav') === page) {
+          btn.classList.add('bg-white/15', 'text-white', 'font-bold');
+          btn.classList.remove('text-amber-50/85');
+        }
+      });
+
+      const routes = {
+        dashboard: renderDashboard,
+        organisasi: renderOrganisasi,
+        gudep: renderGudep,
+        adm_gudep: renderAdmGudep,
+        keanggotaan: renderKeanggotaan,
+        kegiatan: renderKegiatan,
+        perkemahan: renderPerkemahan,
+        pembinaan: renderPembinaan,
+        karakter: renderKarakter,
+        peta: renderPeta,
+        prestasi: renderPrestasi,
+        library: renderLibrary,
+        keuangan: renderKeuangan,
+        monev: renderMonev,
+        publikasi: renderPublikasi,
+        laporan: renderLaporan,
+        pengaturan: renderPengaturanPage
+      };
+
+      const fn = routes[page] || renderDashboard;
+      fn();
+      if (window.lucide) lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==============================
+    // 5. ADMINISTRASI GUDEP (16 TAB)
+    // ==============================
+    const admTabConfig = {
+      pendaftaran: { title: 'Formulir Pendaftaran', cols: ['Nama', 'TTL', 'Alamat', 'Orang Tua', 'Tanggal'], keys: ['nama', 'ttl', 'alamat', 'ortu', 'tanggal'] },
+      induk: { title: 'Daftar Induk Anggota', cols: ['NTA', 'Nama', 'Golongan', 'Tgl Masuk', 'Regu'], keys: ['nta', 'nama', 'golongan', 'tglMasuk', 'regu'] },
+      inventaris: { title: 'Inventaris Gudep', cols: ['Kode', 'Nama Barang', 'Jumlah', 'Kondisi', 'Lokasi'], keys: ['kode', 'barang', 'jumlah', 'kondisi', 'lokasi'] },
+      tku: { title: 'Pencapaian TKU', cols: ['Nama', 'Tingkatan', 'Tgl Lantik', 'Penguji'], keys: ['nama', 'tingkatan', 'tglLantik', 'penguji'] },
+      tkk: { title: 'Pencapaian TKK', cols: ['Nama', 'Jenis TKK', 'Tgl Lantik', 'Penguji'], keys: ['nama', 'jenis', 'tglLantik', 'penguji'] },
+      bagan: { title: 'Bagan Organisasi', cols: ['Jabatan', 'Nama', 'Masa Bakti'], keys: ['jabatan', 'nama', 'masaBakti'] },
+      logbook: { title: 'Log Book Peristiwa', cols: ['Tanggal', 'Peristiwa', 'Catatan'], keys: ['tanggal', 'peristiwa', 'catatan'] },
+      kas: { title: 'Kas Gudep', cols: ['Tanggal', 'Uraian', 'Masuk (Rp)', 'Keluar (Rp)'], keys: ['tanggal', 'uraian', 'masuk', 'keluar'] },
+      agenda: { title: 'Agenda Surat', cols: ['No Surat', 'Jenis', 'Perihal', 'Tujuan/Asal'], keys: ['noSurat', 'jenis', 'perihal', 'tujuan'] },
+      ekspedisi: { title: 'Ekspedisi Surat', cols: ['Tanggal', 'No Surat', 'Penerima', 'Status/Paraf'], keys: ['tanggal', 'noSurat', 'penerima', 'paraf'] },
+      notulen: { title: 'Notulen Rapat', cols: ['Tanggal', 'Agenda', 'Keputusan'], keys: ['tanggal', 'agenda', 'keputusan'] },
+      tamu: { title: 'Buku Tamu', cols: ['Tanggal', 'Nama', 'Instansi', 'Keperluan'], keys: ['tanggal', 'nama', 'instansi', 'keperluan'] },
+      hadir: { title: 'Hadir & Tabungan Regu', cols: ['Tanggal', 'Regu', 'Jml Hadir', 'Tabungan (Rp)'], keys: ['tanggal', 'regu', 'hadir', 'tabungan'] },
+      mingguan: { title: 'Latihan Mingguan', cols: ['Tanggal', 'Materi', 'Pembina', 'Keterangan'], keys: ['tanggal', 'materi', 'pembina', 'keterangan'] },
+      triwulan: { title: 'Program 3 Bulanan', cols: ['Periode', 'Program', 'Target', 'Status'], keys: ['periode', 'program', 'target', 'status'] },
+      tahunan: { title: 'Program Tahunan', cols: ['Tahun', 'Program', 'Anggaran', 'Status'], keys: ['tahun', 'program', 'anggaran', 'status'] }
+    };
+
+    function renderAdmGudep() {
+      const cfg = admTabConfig[currentAdmTab] || admTabConfig.pendaftaran;
+      const rows = (admData[currentAdmTab] || []).filter(r => !searchQuery || JSON.stringify(r).toLowerCase().includes(searchQuery));
       const main = document.getElementById('main-content');
       main.innerHTML = `
-        <div>
-          <h1 class="text-xl font-extrabold text-brand-dark flex items-center gap-2">
-            <i data-lucide="settings" class="w-5 h-5 text-brand-emerald icon-compass-swing"></i> Pengaturan Sistem
-          </h1>
-          <p class="text-xs text-slate-500">Informasi identitas tema, hak akses RBAC, dan status aplikasi SIMAT.</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div class="bg-white p-6 rounded-2xl border border-red-100 shadow-sm space-y-4">
-            <h3 class="font-bold text-brand-dark text-sm">Tema Visual Kepanduan</h3>
-            <p class="text-xs text-slate-600">Sistem saat ini menggunakan palet <strong>Merah Marun Gradasi Kuning Emas</strong> dengan animasi ikon survival, kompas, dan api unggun.</p>
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-[#5C0B0B]" title="Merah Marun"></div>
-              <div class="w-10 h-10 rounded-xl bg-[#B91C1C]" title="Merah Utama"></div>
-              <div class="w-10 h-10 rounded-xl bg-[#EAB308]" title="Kuning Emas"></div>
-              <div class="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-red-200" title="Latar Lembut"></div>
-            </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold text-brand-dark">Administrasi Gudep Online</h1>
+            <p class="text-xs text-slate-500">16 buku administrasi standar Kwarnas dalam satu sistem terpadu.</p>
           </div>
-          <div class="bg-white p-6 rounded-2xl border border-red-100 shadow-sm space-y-3">
-            <h3 class="font-bold text-brand-dark text-sm">Sesi Aktif & RBAC</h3>
-            <div class="text-xs space-y-1.5 text-slate-600">
-              <div>Nama Pengguna: <strong class="text-brand-dark">${currentUser ? currentUser.name : '-'}</strong></div>
-              <div>Email Login: <strong class="text-brand-dark">${currentUser ? currentUser.email : '-'}</strong></div>
-              <div>Peran Akses: <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${currentUser ? currentUser.role : '-'}</span></div>
-            </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAdmFormModal()" class="px-3.5 py-2 rounded-xl bg-brand-emerald text-white text-xs font-bold flex items-center gap-1.5 shadow-sm hover:opacity-90">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tambah Data
+            </button>
+            <button onclick="exportToExcel(admData['${currentAdmTab}'] || [], 'adm-${currentAdmTab}')" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
+            </button>
           </div>
         </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${Object.entries(admTabConfig).map(([k, v]) => `
+            <button onclick="openAdmTab('${k}')" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all ${currentAdmTab === k ? 'bg-brand-dark text-amber-200 shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-red-50'}">
+              ${v.title}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-brand-dark">${cfg.title}</h2>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-brand-light text-brand-emerald">${rows.length} Data</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-red-50/70 text-brand-dark font-bold uppercase text-[10px]">
+                <tr>
+                  <th class="px-4 py-3 w-10">No</th>
+                  ${cfg.cols.map(c => `<th class="px-4 py-3">${c}</th>`).join('')}
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.length ? rows.map((r, i) => `
+                  <tr class="hover:bg-amber-50/40">
+                    <td class="px-4 py-3 text-slate-400 font-mono">${i + 1}</td>
+                    ${cfg.keys.map(k => `<td class="px-4 py-3 font-medium text-slate-700">${r[k] ?? '-'}</td>`).join('')}
+                    <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                      <button onclick="deleteAdmItem(${r.id})" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 font-semibold">Hapus</button>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="${cfg.cols.length + 2}" class="px-4 py-8 text-center text-slate-400">Belum ada data pada ${cfg.title}.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
       `;
-      lucide.createIcons();
     }
 
-    // ===================== MODAL TAMBAH DATA & HAPUS =====================
-    function openAddGudepModal() {
-      const overlay = document.getElementById('modal-overlay');
-      document.getElementById('modal-content').innerHTML = `
-        <form onsubmit="submitNewGudep(event)" class="p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-brand-dark text-base">Daftarkan Gudep Baru</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <div class="space-y-3 text-xs">
-            <input id="gd-no" required type="text" placeholder="Nomor Gudep (mis. 05.001 / 05.002)" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <input id="gd-nama" required type="text" placeholder="Nama Pangkalan Sekolah" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <div class="grid grid-cols-2 gap-3">
-              <select id="gd-jenjang" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald">
-                <option value="Siaga / Penggalang">Siaga / Penggalang</option>
-                <option value="Penggalang">Penggalang</option>
-                <option value="Penegak">Penegak</option>
-              </select>
-              <select id="gd-cabang" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald">
-                <option value="Bandar Lampung">Bandar Lampung</option>
-                <option value="Lampung Selatan">Lampung Selatan</option>
-                <option value="Metro">Metro</option>
-                <option value="Pringsewu">Pringsewu</option>
-              </select>
+    function openAdmFormModal() {
+      const cfg = admTabConfig[currentAdmTab];
+      openModal(`
+        <div class="px-6 py-4 bg-brand-dark text-white flex items-center justify-between">
+          <h3 class="font-bold text-sm">Tambah ${cfg.title}</h3>
+          <button onclick="closeModal()" class="text-white/70 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="saveAdmItem(event)" class="p-6 space-y-3 text-xs">
+          ${cfg.keys.map((k, idx) => `
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">${cfg.cols[idx]}</label>
+              <input name="${k}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
             </div>
-            <input id="gd-anggota" required type="number" min="1" value="50" placeholder="Jumlah Anggota" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-          </div>
+          `).join('')}
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl btn-scout-grad text-white text-xs font-semibold">Simpan Gudep</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-600">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-emerald text-white font-bold">Simpan</button>
           </div>
         </form>
-      `;
-      overlay.classList.remove('hidden'); overlay.classList.add('flex');
-      lucide.createIcons();
+      `);
     }
 
-    function submitNewGudep(e) {
+    function saveAdmItem(e) {
       e.preventDefault();
-      const nama = document.getElementById('gd-nama').value;
-      sampleGudep.unshift({
-        no: document.getElementById('gd-no').value,
-        nama,
-        jenjang: document.getElementById('gd-jenjang').value,
-        cabang: document.getElementById('gd-cabang').value,
-        anggota: parseInt(document.getElementById('gd-anggota').value, 10) || 0,
-        status: 'Menunggu'
-      });
-      logActivity(`Mendaftarkan Gudep baru: ${nama}`);
-      closeModal(); renderGudepPage(); showToast('Gudep baru berhasil ditambahkan!', 'success');
+      const fd = new FormData(e.target);
+      const item = { id: Date.now() };
+      fd.forEach((v, k) => item[k] = v);
+      if (!admData[currentAdmTab]) admData[currentAdmTab] = [];
+      admData[currentAdmTab].unshift(item);
+      saveState('admData', admData);
+      closeModal();
+      renderAdmGudep();
+      showToast('Data administrasi berhasil ditambahkan!', 'success');
     }
 
-    function openAddMemberModal() {
-      const overlay = document.getElementById('modal-overlay');
-      document.getElementById('modal-content').innerHTML = `
-        <form onsubmit="submitNewMember(event)" class="p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-brand-dark text-base">Tambah Anggota Baru</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <div class="space-y-3 text-xs">
-            <input id="mb-nta" required type="text" placeholder="Nomor Tanda Anggota (NTA)" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <input id="mb-nama" required type="text" placeholder="Nama Lengkap" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <input id="mb-gudep" required type="text" placeholder="Nama Pangkalan / Gudep" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <div class="grid grid-cols-2 gap-3">
-              <select id="mb-gol" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald">
-                <option value="Siaga">Siaga</option>
-                <option value="Penggalang" selected>Penggalang</option>
-                <option value="Penegak">Penegak</option>
-              </select>
-              <input id="mb-tingkat" required type="text" value="Ramu" placeholder="Tingkat SKU" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
+    function deleteAdmItem(id) {
+      if (!confirm('Hapus data ini?')) return;
+      admData[currentAdmTab] = (admData[currentAdmTab] || []).filter(x => x.id !== id);
+      saveState('admData', admData);
+      renderAdmGudep();
+      showToast('Data telah dihapus.', 'info');
+    }
+    // ==============================
+    // 6. RENDER HALAMAN UTAMA & ANALITIK
+    // ==============================
+    function renderDashboard() {
+      const filteredGudep = currentRegion === 'all' ? gudepData : gudepData.filter(g => g.sakocab === currentRegion);
+      const totalAnggota = filteredGudep.reduce((a, b) => a + Number(b.anggota || 0), 0);
+      const aktifCount = filteredGudep.filter(g => g.status === 'Aktif').length;
+      const main = document.getElementById('main-content');
+
+      main.innerHTML = `
+        <div class="rounded-3xl p-6 text-white shadow-lg relative overflow-hidden" style="background: linear-gradient(135deg, #5C0A0A 0%, #B91C1C 60%, #F59E0B 100%);">
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-amber-200 text-[10px] font-bold uppercase tracking-wider">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> Portal Terpadu SAKO SIT Lampung
+              </div>
+              <h1 class="text-2xl font-extrabold tracking-tight">Assalamu'alaikum, ${currentUser?.nama || currentRole}</h1>
+              <p class="text-xs text-amber-100/90 max-w-xl">Pantau data pangkalan, keanggotaan, administrasi gudep, kegiatan, dan capaian karakter Islami se-Provinsi Lampung secara real-time.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openAdmTab('pendaftaran')" class="px-4 py-2.5 rounded-xl bg-white text-brand-dark font-bold text-xs shadow hover:bg-amber-50 transition-all">Buka Adm. Gudep</button>
+              <button onclick="openQrModal()" class="px-4 py-2.5 rounded-xl bg-amber-400/25 border border-amber-200/40 text-white font-bold text-xs hover:bg-amber-400/40 transition-all flex items-center gap-1.5">
+                <i data-lucide="qr-code" class="w-4 h-4"></i> Scan QR
+              </button>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl btn-scout-grad text-white text-xs font-semibold">Simpan Anggota</button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          ${[
+            { label: 'Total Pangkalan Gudep', val: filteredGudep.length, icon: 'school', sub: `${aktifCount} Gudep Aktif`, color: 'text-red-700 bg-red-50' },
+            { label: 'Total Anggota Terdata', val: totalAnggota.toLocaleString('id-ID'), icon: 'users', sub: 'Siaga, Penggalang, Penegak', color: 'text-amber-700 bg-amber-50' },
+            { label: 'Kegiatan & Event', val: kegiatanData.length, icon: 'calendar-days', sub: 'Tahun Ajaran 2026/2027', color: 'text-red-800 bg-red-100/60' },
+            { label: 'Akreditasi A', val: filteredGudep.filter(g => g.akreditasi === 'A').length, icon: 'award', sub: 'Standar Kwarnas & SIT', color: 'text-amber-800 bg-amber-100/70' }
+          ].map(k => `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500">${k.label}</div>
+                <div class="text-2xl font-extrabold text-brand-dark mt-1">${k.val}</div>
+                <div class="text-[10px] font-medium text-slate-400 mt-1">${k.sub}</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl ${k.color} flex items-center justify-center shrink-0">
+                <i data-lucide="${k.icon}" class="w-5 h-5"></i>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-extrabold text-brand-dark">Sebaran Anggota per SAKO Cabang</h2>
+              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Live Chart</span>
+            </div>
+            <div class="h-64"><canvas id="chart-cabang"></canvas></div>
           </div>
-        </form>
+          <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <h2 class="text-sm font-extrabold text-brand-dark mb-4">Komposisi Golongan</h2>
+            <div class="h-64 flex items-center justify-center"><canvas id="chart-golongan"></canvas></div>
+          </div>
+        </div>
       `;
-      overlay.classList.remove('hidden'); overlay.classList.add('flex');
-      lucide.createIcons();
+
+      // Chart Bar Merah–Emas
+      const ctx1 = document.getElementById('chart-cabang');
+      if (ctx1 && window.Chart) {
+        const grouped = {};
+        gudepData.forEach(g => grouped[g.sakocab] = (grouped[g.sakocab] || 0) + Number(g.anggota || 0));
+        activeCharts.push(new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: Object.keys(grouped),
+            datasets: [{
+              label: 'Jumlah Anggota',
+              data: Object.values(grouped),
+              backgroundColor: ['#991B1B', '#B91C1C', '#DC2626', '#D97706', '#F59E0B'],
+              borderRadius: 8
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        }));
+      }
+
+      // Chart Doughnut
+      const ctx2 = document.getElementById('chart-golongan');
+      if (ctx2 && window.Chart) {
+        activeCharts.push(new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: ['Siaga', 'Penggalang', 'Penegak'],
+            datasets: [{
+              data: [38, 44, 18],
+              backgroundColor: ['#F59E0B', '#B91C1C', '#5C0A0A'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        }));
+      }
     }
 
-    function submitNewMember(e) {
-      e.preventDefault();
-      const nama = document.getElementById('mb-nama').value;
-      sampleMembers.unshift({
-        nta: document.getElementById('mb-nta').value,
-        nama,
-        gudep: document.getElementById('mb-gudep').value,
-        cabang: 'Bandar Lampung',
-        golongan: document.getElementById('mb-gol').value,
-        tingkat: document.getElementById('mb-tingkat').value,
-        status: 'Aktif'
-      });
-      logActivity(`Menambahkan anggota baru: ${nama}`);
-      closeModal(); renderAnggotaPage(); showToast('Anggota baru berhasil disimpan!', 'success');
+    function renderOrganisasi() {
+      document.getElementById('main-content').innerHTML = `
+        <div><h1 class="text-xl font-extrabold text-brand-dark">Struktur Organisasi</h1><p class="text-xs text-slate-500">Pengurus SAKO Pramuka SIT Daerah Lampung & Cabang.</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${[
+            { jab: 'Ketua SAKO Daerah', nama: 'H. Ahmad Fauzi, M.Pd', ket: 'Masa Bakti 2025–2029' },
+            { jab: 'Sekretaris Daerah', nama: 'Ust. Rahmat Hidayat, S.Pd', ket: 'Koordinator Data & SIMAT' },
+            { jab: 'Bendahara Daerah', nama: 'Dra. Siti Maryam', ket: 'Keuangan & Aset Daerah' }
+          ].map(o => `
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+              <div class="w-10 h-10 rounded-xl bg-brand-light text-brand-emerald flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+              <div class="text-[11px] font-bold text-amber-700 uppercase">${o.jab}</div>
+              <div class="text-base font-extrabold text-brand-dark">${o.nama}</div>
+              <div class="text-xs text-slate-500">${o.ket}</div>
+            </div>
+          `).join('')}
+        </div>`;
     }
 
-    function openAddTxModal() {
-      const overlay = document.getElementById('modal-overlay');
-      document.getElementById('modal-content').innerHTML = `
-        <form onsubmit="submitNewTx(event)" class="p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-brand-dark text-base">Catat Transaksi Kas</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+    function renderGudep() {
+      const rows = gudepData.filter(g => (currentRegion === 'all' || g.sakocab === currentRegion) && (!searchQuery || JSON.stringify(g).toLowerCase().includes(searchQuery)));
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><h1 class="text-xl font-extrabold text-brand-dark">Gudep & Pangkalan</h1><p class="text-xs text-slate-500">Daftar pangkalan Sekolah Islam Terpadu se-Lampung.</p></div>
+          <div class="flex gap-2">
+            <button onclick="exportToExcel(gudepData, 'data-gudep-lampung')" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">Export Excel</button>
+            <button onclick="exportToPDF('Daftar Gudep & Pangkalan SIT Lampung', ['Kode','Nama Gudep','Cabang','Jenjang','Anggota'], gudepData.map(g=>[g.kode,g.nama,g.sakocab,g.jenjang,g.anggota]), 'gudep-lampung')" class="px-3.5 py-2 rounded-xl bg-brand-emerald text-white text-xs font-bold">Export PDF</button>
           </div>
-          <div class="space-y-3 text-xs">
-            <input id="tx-ket" required type="text" placeholder="Keterangan Transaksi" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <div class="grid grid-cols-2 gap-3">
-              <select id="tx-jenis" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald">
-                <option value="Masuk">Pemasukan</option>
-                <option value="Keluar">Pengeluaran</option>
-              </select>
-              <input id="tx-nominal" required type="number" min="1000" value="500000" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-red-50/70 text-brand-dark font-bold uppercase text-[10px]">
+                <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Pangkalan</th><th class="px-4 py-3">Sakocab</th><th class="px-4 py-3">Jenjang</th><th class="px-4 py-3">Anggota</th><th class="px-4 py-3">Status</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(g => `
+                  <tr class="hover:bg-amber-50/40">
+                    <td class="px-4 py-3 font-mono font-semibold text-slate-600">${g.kode}</td>
+                    <td class="px-4 py-3 font-bold text-brand-dark">${g.nama}</td>
+                    <td class="px-4 py-3">${g.sakocab}</td>
+                    <td class="px-4 py-3">${g.jenjang}</td>
+                    <td class="px-4 py-3 font-bold">${g.anggota}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${g.status==='Aktif'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${g.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function renderKeanggotaan() {
+      const rows = anggotaData.filter(a => (currentRegion === 'all' || a.sakocab === currentRegion) && (!searchQuery || JSON.stringify(a).toLowerCase().includes(searchQuery)));
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><h1 class="text-xl font-extrabold text-brand-dark">Keanggotaan</h1><p class="text-xs text-slate-500">Database NTA, golongan, dan Smart ID Card anggota.</p></div>
+          <button onclick="exportToExcel(anggotaData, 'data-anggota-lampung')" class="px-3.5 py-2 rounded-xl bg-brand-emerald text-white text-xs font-bold">Export Excel</button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-red-50/70 text-brand-dark font-bold uppercase text-[10px]">
+                <tr><th class="px-4 py-3">NTA</th><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">Gudep</th><th class="px-4 py-3">Golongan</th><th class="px-4 py-3">Tingkatan</th><th class="px-4 py-3 text-right">Smart ID</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(a => `
+                  <tr class="hover:bg-amber-50/40">
+                    <td class="px-4 py-3 font-mono text-slate-600">${a.nta}</td>
+                    <td class="px-4 py-3 font-bold text-brand-dark">${a.nama}</td>
+                    <td class="px-4 py-3">${a.gudep}</td>
+                    <td class="px-4 py-3">${a.golongan}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 font-semibold">${a.tingkatan}</span></td>
+                    <td class="px-4 py-3 text-right"><button onclick="openSmartIdModal('${a.nama}','${a.nta}','${a.golongan}')" class="px-2.5 py-1 rounded-lg bg-brand-dark text-amber-200 font-bold text-[10px]">Kartu</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function renderKegiatan() {
+      const rows = kegiatanData.filter(k => !searchQuery || JSON.stringify(k).toLowerCase().includes(searchQuery));
+      document.getElementById('main-content').innerHTML = `
+        <div><h1 class="text-xl font-extrabold text-brand-dark">Kegiatan & Event</h1><p class="text-xs text-slate-500">Agenda kepramukaan tingkat Daerah dan Cabang.</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${rows.map(k => `
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${k.status}</span>
+                <h3 class="text-base font-extrabold text-brand-dark mt-2">${k.nama}</h3>
+                <p class="text-xs text-slate-500 mt-1">📍 ${k.lokasi} • 📅 ${k.tanggal}</p>
+              </div>
+              <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                <span class="font-bold text-brand-emerald">${k.peserta} Peserta</span>
+                <span class="text-slate-500">${k.sakocab}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    function renderSimpleModule(title, desc, cards) {
+      document.getElementById('main-content').innerHTML = `
+        <div><h1 class="text-xl font-extrabold text-brand-dark">${title}</h1><p class="text-xs text-slate-500">${desc}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${cards.map(c => `
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+              <div class="w-10 h-10 rounded-xl bg-brand-light text-brand-emerald flex items-center justify-center"><i data-lucide="${c.icon}" class="w-5 h-5"></i></div>
+              <div class="text-sm font-extrabold text-brand-dark">${c.title}</div>
+              <div class="text-xs text-slate-500">${c.desc}</div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    function renderPerkemahan() { renderSimpleModule('Perkemahan', 'Manajemen tapak kemah, kontingen, dan jadwal Kemah Ukhuwah.', [
+      { icon: 'tent', title: 'Kemah Ukhuwah Wilayah 2026', desc: '1.250 peserta terdaftar di Bumi Perkemahan Tahura.' },
+      { icon: 'map-pin', title: 'Pemetaan Kapling & Tapak', desc: 'Zona Putra & Putri terpisah sesuai standar SIT.' },
+      { icon: 'clipboard-check', title: 'Logistik & K3 Perkemahan', desc: 'Posko kesehatan, air bersih, dan tim keamanan siap.' }
+    ]); }
+
+    function renderPembinaan() { renderSimpleModule('Pembinaan & E-SKU', 'Pelacakan pencapaian SKU, SKK, dan SPG secara digital.', [
+      { icon: 'award', title: 'Siaga (Mula, Bantu, Tata)', desc: 'Progres pengujian digital oleh Yanda/Bunda.' },
+      { icon: 'compass', title: 'Penggalang (Ramu, Rakit, Terap)', desc: 'Integrasi nilai Islami dan kecakapan hidup.' },
+      { icon: 'star', title: 'Penegak (Bantara, Laksana)', desc: 'Pelantikan & rekam jejak proyek sosial.' }
+    ]); }
+
+    function renderKarakter() { renderSimpleModule('Karakter Islami', 'Pemantauan pembiasaan ibadah & akhlak khas Pramuka SIT.', [
+      { icon: 'heart-handshake', title: 'Mutaba’ah Yaumiyah', desc: 'Sholat berjamaah, tilawah, dan dzikir pagi-petang.' },
+      { icon: 'book-open', title: 'Hafalan Al-Qur’an', desc: 'Capaian juziyah terhubung dengan kenaikan tingkat.' },
+      { icon: 'smile', title: 'Adab & Kepedulian Sosial', desc: 'Jurnal kebaikan harian dan bakti masyarakat.' }
+    ]); }
+
+    function renderPeta() {
+      document.getElementById('main-content').innerHTML = `
+        <div><h1 class="text-xl font-extrabold text-brand-dark">Peta Sebaran GIS</h1><p class="text-xs text-slate-500">Titik koordinat pangkalan Gudep SIT se-Provinsi Lampung.</p></div>
+        <div class="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm"><div id="map-gis" class="w-full h-[460px] rounded-xl z-10"></div></div>`;
+      setTimeout(() => {
+        if (!window.L || !document.getElementById('map-gis')) return;
+        leafletMap = L.map('map-gis').setView([-5.35, 105.25], 9);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(leafletMap);
+        gudepData.forEach(g => {
+          L.marker([g.lat, g.lng]).addTo(leafletMap).bindPopup(`<b>${g.nama}</b><br/>${g.sakocab}<br/>Anggota: ${g.anggota}`);
+        });
+      }, 150);
+    }
+
+    function renderPrestasi() { renderSimpleModule('Prestasi & Ranking', 'Papan peringkat Gudep berprestasi & perolehan kejuaraan.', [
+      { icon: 'trophy', title: 'Juara Umum Kemah Ukhuwah', desc: 'SMPIT Baitul Jannah — Bandar Lampung.' },
+      { icon: 'medal', title: 'Gudep Teraktif Administrasi', desc: 'SDIT Permata Bunda 1 — Akreditasi A.' },
+      { icon: 'award', title: 'Pembina Teladan 2026', desc: 'Kak Rahmat Hidayat, S.Pd.' }
+    ]); }
+
+    function renderLibrary() { renderSimpleModule('Digital Library', 'Kumpulan modul, Jukran Kwarnas, dan materi latihan.', [
+      { icon: 'file-text', title: 'Jukran Administrasi Gudep', desc: 'Panduan resmi buku administrasi satuan.' },
+      { icon: 'book', title: 'Kurikulum Pramuka SIT', desc: 'Silabus pembinaan Siaga, Penggalang, Penegak.' },
+      { icon: 'music', title: 'Mars & Hymne Pramuka', desc: 'Arsip audio dan lirik upacara.' }
+    ]); }
+
+    function renderKeuangan() { renderSimpleModule('Keuangan & Aset', 'Ringkasan kas daerah, iuran, dan inventaris sarana.', [
+      { icon: 'wallet', title: 'Saldo Kas Daerah', desc: 'Rp 48.750.000 (Terkendali & Transparan).' },
+      { icon: 'trending-up', title: 'Realisasi Program', desc: '78% anggaran terserap untuk kegiatan pembinaan.' },
+      { icon: 'package', title: 'Aset & Perlengkapan', desc: '32 unit tenda, HT, dan perangkat sound system.' }
+    ]); }
+
+    function renderMonev() { renderSimpleModule('Monitoring & Evaluasi', 'Evaluasi berkala kualitas pembinaan dan pelaporan Gudep.', [
+      { icon: 'bar-chart-3', title: 'Kelengkapan Data', desc: '92% pangkalan telah memperbarui data semester ini.' },
+      { icon: 'check-circle-2', title: 'Visitasi Akreditasi', desc: '14 Gudep dijadwalkan visitasi Triwulan IV.' },
+      { icon: 'alert-triangle', title: 'Tindak Lanjut', desc: '1 Gudep perlu pembaruan data Kamabigus.' }
+    ]); }
+
+    function renderPublikasi() { renderSimpleModule('Publikasi & Media', 'Berita, dokumentasi foto, dan rilis pers kegiatan.', [
+      { icon: 'newspaper', title: 'Rilis Kemah Ukhuwah 2026', desc: 'Publikasi resmi portal berita daerah.' },
+      { icon: 'image', title: 'Galeri Dokumentasi', desc: 'Arsip foto resolusi tinggi kegiatan cabang.' },
+      { icon: 'share-2', title: 'Kanal Sosial Media', desc: 'Integrasi Instagram, YouTube, & Website.' }
+    ]); }
+
+    function renderLaporan() {
+      document.getElementById('main-content').innerHTML = `
+        <div><h1 class="text-xl font-extrabold text-brand-dark">Laporan & E-Letter</h1><p class="text-xs text-slate-500">Unduh rekapitulasi resmi dalam format Excel atau PDF.</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <h3 class="font-extrabold text-brand-dark text-sm">Rekap Data Gudep & Pangkalan</h3>
+            <p class="text-xs text-slate-500">Ekspor seluruh data pangkalan lengkap dengan jumlah anggota dan akreditasi.</p>
+            <div class="flex gap-2">
+              <button onclick="exportToExcel(gudepData, 'rekap-gudep')" class="px-4 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">Excel</button>
+              <button onclick="exportToPDF('Rekap Gudep SIT Lampung', ['Kode','Nama','Cabang','Anggota'], gudepData.map(g=>[g.kode,g.nama,g.sakocab,g.anggota]), 'rekap-gudep')" class="px-4 py-2 rounded-xl bg-brand-emerald text-white text-xs font-bold">PDF</button>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl btn-scout-grad text-white text-xs font-semibold">Simpan Transaksi</button>
-          </div>
-        </form>
-      `;
-      overlay.classList.remove('hidden'); overlay.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function submitNewTx(e) {
-      e.preventDefault();
-      const ket = document.getElementById('tx-ket').value;
-      const jenis = document.getElementById('tx-jenis').value;
-      const nominal = parseInt(document.getElementById('tx-nominal').value, 10) || 0;
-      sampleTransactions.unshift({ tanggal: '25 Des 2026', ket, jenis, nominal });
-      logActivity(`Mencatat transaksi kas (${jenis}): ${ket}`);
-      closeModal(); renderKeuanganPage(); showToast('Transaksi berhasil dicatat!', 'success');
-    }
-
-    function openAddLetterModal() {
-      const overlay = document.getElementById('modal-overlay');
-      document.getElementById('modal-content').innerHTML = `
-        <form onsubmit="submitNewLetter(event)" class="p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-brand-dark text-base">Catat Surat / SK Baru</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <div class="space-y-3 text-xs">
-            <input id="lt-no" required type="text" placeholder="Nomor Surat" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <input id="lt-perihal" required type="text" placeholder="Perihal Surat" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
-            <div class="grid grid-cols-2 gap-3">
-              <select id="lt-jenis" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald">
-                <option value="Keluar">Surat Keluar</option>
-                <option value="Masuk">Surat Masuk</option>
-              </select>
-              <input id="lt-tujuan" required type="text" placeholder="Tujuan / Pengirim" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald" />
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <h3 class="font-extrabold text-brand-dark text-sm">Rekap Data Keanggotaan</h3>
+            <p class="text-xs text-slate-500">Ekspor daftar anggota berdasarkan NTA, golongan, dan pangkalan.</p>
+            <div class="flex gap-2">
+              <button onclick="exportToExcel(anggotaData, 'rekap-anggota')" class="px-4 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">Excel</button>
+              <button onclick="exportToPDF('Rekap Anggota SIT Lampung', ['NTA','Nama','Gudep','Golongan'], anggotaData.map(a=>[a.nta,a.nama,a.gudep,a.golongan]), 'rekap-anggota')" class="px-4 py-2 rounded-xl bg-brand-emerald text-white text-xs font-bold">PDF</button>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl btn-scout-grad text-white text-xs font-semibold">Simpan Surat</button>
+        </div>`;
+    }
+
+    window.renderPengaturanPage = function() {
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><h1 class="text-xl font-extrabold text-brand-dark">Pengaturan & RBAC</h1><p class="text-xs text-slate-500">Manajemen akun pengguna, hak akses, dan mode tampilan.</p></div>
+          <button onclick="document.body.classList.toggle('dark-mode')" class="px-3.5 py-2 rounded-xl bg-brand-dark text-amber-200 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="moon" class="w-4 h-4"></i> Toggle Dark Mode
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-brand-dark">Daftar Pengguna Portal</h2>
+            <span class="text-[11px] font-bold text-brand-emerald">${window.simatUsers.length} Akun</span>
           </div>
-        </form>
-      `;
-      overlay.classList.remove('hidden'); overlay.classList.add('flex');
-      lucide.createIcons();
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-red-50/70 text-brand-dark font-bold uppercase text-[10px]">
+                <tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Username</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">Sakocab</th><th class="px-4 py-3">Status</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${window.simatUsers.map(u => `
+                  <tr>
+                    <td class="px-4 py-3 font-bold text-brand-dark">${u.nama}</td>
+                    <td class="px-4 py-3 font-mono">${u.username}</td>
+                    <td class="px-4 py-3">${u.role}</td>
+                    <td class="px-4 py-3">${u.sakocab}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">${u.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    };
+
+    // ==============================
+    // 7. MODAL SMART ID & QR CODE
+    // ==============================
+    function openSmartIdModal(nama, nta, role) {
+      openModal(`
+        <div class="p-6 text-center space-y-4">
+          <div class="rounded-2xl p-5 text-white text-left shadow-lg relative overflow-hidden" style="background: linear-gradient(135deg, #5C0A0A 0%, #B91C1C 60%, #F59E0B 100%);">
+            <div class="flex items-center justify-between mb-4">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-amber-200">Kartu Tanda Anggota Digital</div>
+              <i data-lucide="compass" class="w-5 h-5 text-amber-200"></i>
+            </div>
+            <div class="text-lg font-extrabold">${nama}</div>
+            <div class="text-xs font-mono text-amber-100 mt-1">NTA: ${nta}</div>
+            <div class="mt-4 inline-block px-2.5 py-1 rounded-lg bg-white/20 text-[10px] font-bold uppercase">${role} • SAKO SIT LAMPUNG</div>
+          </div>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Tutup</button>
+        </div>
+      `);
     }
 
-    function submitNewLetter(e) {
-      e.preventDefault();
-      const perihal = document.getElementById('lt-perihal').value;
-      sampleLetters.unshift({
-        no: document.getElementById('lt-no').value,
-        perihal,
-        jenis: document.getElementById('lt-jenis').value,
-        tanggal: '25 Des 2026',
-        tujuan: document.getElementById('lt-tujuan').value
-      });
-      logActivity(`Mencatat surat baru: ${perihal}`);
-      closeModal(); renderSuratPage(); showToast('Arsip surat berhasil disimpan!', 'success');
+    function openQrModal() {
+      openModal(`
+        <div class="p-6 text-center space-y-3">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-light text-brand-emerald flex items-center justify-center"><i data-lucide="qr-code" class="w-8 h-8"></i></div>
+          <h3 class="font-extrabold text-brand-dark text-base">Pemindai QR Absensi</h3>
+          <p class="text-xs text-slate-500">Arahkan kamera ke Smart ID Card anggota untuk melakukan absensi otomatis pada kegiatan.</p>
+          <button onclick="closeModal(); showToast('Simulasi scan QR berhasil dicatat!', 'success')" class="w-full py-2.5 rounded-xl bg-brand-emerald text-white font-bold text-xs">Simulasikan Scan Berhasil</button>
+          <button onclick="closeModal()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
+        </div>
+      `);
     }
 
-    function deleteMainItem(type, idx) {
-      if (!confirm('Yakin ingin menghapus data ini?')) return;
-      if (type === 'gudep') { sampleGudep.splice(idx, 1); renderGudepPage(); }
-      else if (type === 'anggota') { sampleMembers.splice(idx, 1); renderAnggotaPage(); }
-      else if (type === 'keuangan') { sampleTransactions.splice(idx, 1); renderKeuanganPage(); }
-      else if (type === 'surat') { sampleLetters.splice(idx, 1); renderSuratPage(); }
-      logActivity(`Menghapus 1 data pada modul ${type}`);
-      showToast('Data berhasil dihapus.', 'info');
-    }
-
-    // ===================== INISIALISASI IKON =====================
+    // ==============================
+    // 8. INISIALISASI APLIKASI
+    // ==============================
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      updateLoginGreeting();
+      setInterval(updateLoginGreeting, 30000);
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        const savedSession = localStorage.getItem('simat_session');
+        if (savedSession) {
+          currentUser = JSON.parse(savedSession);
+          currentRole = currentUser.role || 'Superadmin';
+          enterApp();
+        }
+      } catch (e) {}
     });
   </script>
 </body>
