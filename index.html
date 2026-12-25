@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIMAT Pramuka SIT Lampung — Sistem Informasi Manajemen Terpadu</title>
+  <!-- Favicon menggunakan Sako.png dari repositori -->
+  <link rel="icon" type="image/png" href="Sako.png" />
+  <link rel="apple-touch-icon" href="Sako.png" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -37,7 +40,19 @@
     }
   </script>
   <style>
+    :root {
+      --brand-dark: #0A2E26;
+      --brand-emerald: #0F6B4E;
+      --brand-light: #E8F5EF;
+      --brand-gold: #D97706;
+    }
     body { font-family: 'Inter', sans-serif; background-color: #F4F7F6; }
+    .bg-brand-dark { background-color: var(--brand-dark) !important; }
+    .bg-brand-emerald { background-color: var(--brand-emerald) !important; }
+    .bg-brand-light { background-color: var(--brand-light) !important; }
+    .text-brand-dark { color: var(--brand-dark) !important; }
+    .text-brand-emerald { color: var(--brand-emerald) !important; }
+    .border-brand-emerald { border-color: var(--brand-emerald) !important; }
     .sidebar-transition { transition: width 0.25s ease, transform 0.25s ease; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -53,44 +68,77 @@
   </style>
 </head>
 <body class="text-slate-800 antialiased overflow-x-hidden">
-  <!-- Login Gatekeeper Overlay -->
-  <div id="login-screen" class="fixed inset-0 z-[100] bg-gradient-to-br from-brand-dark via-emerald-950 to-brand-emerald flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-white/10">
-      <div class="bg-brand-dark p-6 text-center text-white space-y-2">
-        <div class="w-14 h-14 rounded-2xl bg-brand-emerald mx-auto flex items-center justify-center shadow-lg">
-          <i data-lucide="compass" class="w-8 h-8 text-white"></i>
+  <!-- Login Gatekeeper Overlay (Split Screen: Header.png + Sapaan/Quotes di Kiri, Form Login di Kanan) -->
+  <div id="login-screen" class="fixed inset-0 z-[100] bg-gradient-to-br from-brand-dark via-emerald-950 to-brand-emerald flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden border border-white/15 grid grid-cols-1 md:grid-cols-12">
+      <!-- Panel Kiri: Header.png, Sapaan Waktu & Quotes Otomatis -->
+      <div class="md:col-span-7 relative min-h-[260px] md:min-h-[460px] flex flex-col justify-between p-6 sm:p-8 text-white bg-brand-dark overflow-hidden">
+        <img src="Header.png" alt="Header Pramuka SIT Lampung" onerror="this.style.opacity='0'" class="absolute inset-0 w-full h-full object-cover opacity-85" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30"></div>
+        <div class="relative z-10 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/95 p-1.5 shadow-lg flex items-center justify-center shrink-0">
+            <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+            <i data-lucide="compass" class="hidden w-6 h-6 text-brand-emerald"></i>
+          </div>
+          <div class="leading-tight">
+            <div class="text-[11px] font-bold tracking-widest uppercase text-amber-300">Sako Pramuka SIT</div>
+            <div class="text-sm font-extrabold">Daerah Lampung</div>
+          </div>
         </div>
-        <h1 class="text-xl font-extrabold tracking-tight">SIMAT Pramuka SIT Lampung</h1>
-        <p class="text-xs text-emerald-200/80">Silakan masuk menggunakan akun Anda untuk mengakses portal.</p>
+        <div class="relative z-10 space-y-2.5 mt-8">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[11px] font-semibold text-amber-200">
+            <i data-lucide="sun" id="greeting-icon" class="w-3.5 h-3.5"></i>
+            <span id="dynamic-greeting">Selamat Pagi, Pandu Hebat!</span>
+          </div>
+          <blockquote id="dynamic-quote" class="text-sm sm:text-base font-semibold leading-relaxed text-white drop-shadow">
+            "Satyaku Kudarmakan, Darmaku Kubaktikan — terus bergerak menebar manfaat."
+          </blockquote>
+          <div class="flex items-center justify-between pt-2 text-[10px] text-emerald-100/80 font-medium border-t border-white/15">
+            <span>Portal SIMAT • Satu Data Satu Gerakan</span>
+            <span id="dynamic-clock" class="font-mono">--:-- WIB</span>
+          </div>
+        </div>
       </div>
-      <form onsubmit="handleLogin(event)" class="p-6 space-y-4 text-xs">
-        <div id="login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold"></div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Username atau Email</label>
-          <div class="relative">
-            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="login-username" type="text" required placeholder="Contoh: superadmin" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+
+      <!-- Panel Kanan: Kolom Login -->
+      <div class="md:col-span-5 flex flex-col justify-center bg-white">
+        <div class="px-6 pt-6 pb-2 text-center space-y-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-brand-light mx-auto flex items-center justify-center p-1.5 shadow-sm border border-emerald-100">
+            <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+            <i data-lucide="compass" class="hidden w-6 h-6 text-brand-emerald"></i>
           </div>
+          <h1 class="text-lg font-extrabold tracking-tight text-brand-dark">SIMAT Pramuka SIT Lampung</h1>
+          <p class="text-[11px] text-slate-500">Masuk untuk mengakses pusat kendali & administrasi.</p>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Kata Sandi (Password)</label>
-          <div class="relative">
-            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+        <form onsubmit="handleLogin(event)" class="p-6 pt-4 space-y-4 text-xs">
+          <div id="login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold"></div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Username atau Email</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="login-username" type="text" required placeholder="Contoh: superadmin" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+            </div>
           </div>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-brand-emerald hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition-all">
-          Masuk ke Portal
-        </button>
-        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-          <div class="font-bold text-slate-700">Akun Demo Siap Pakai:</div>
-          <div class="grid grid-cols-1 gap-1 font-mono text-[10px]">
-            <div>• <span class="font-bold text-brand-dark">superadmin</span> / <span class="text-brand-emerald">admin123</span> (Superadmin)</div>
-            <div>• <span class="font-bold text-brand-dark">sakocab</span> / <span class="text-brand-emerald">sakocab123</span> (Admin Sakocab)</div>
-            <div>• <span class="font-bold text-brand-dark">gudep</span> / <span class="text-brand-emerald">gudep123</span> (Admin Gudep)</div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kata Sandi (Password)</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+            </div>
           </div>
-        </div>
-      </form>
+          <button type="submit" class="w-full py-3 rounded-xl bg-brand-emerald hover:opacity-90 text-white font-bold text-sm shadow-md transition-all">
+            Masuk ke Portal
+          </button>
+          <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+            <div class="font-bold text-slate-700">Akun Demo Siap Pakai:</div>
+            <div class="grid grid-cols-1 gap-1 font-mono text-[10px]">
+              <div>• <span class="font-bold text-brand-dark">superadmin</span> / <span class="text-brand-emerald">admin123</span> (Superadmin)</div>
+              <div>• <span class="font-bold text-brand-dark">sakocab</span> / <span class="text-brand-emerald">sakocab123</span> (Admin Sakocab)</div>
+              <div>• <span class="font-bold text-brand-dark">gudep</span> / <span class="text-brand-emerald">gudep123</span> (Admin Gudep)</div>
+            </div>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -100,8 +148,9 @@
     <aside id="sidebar" class="hidden lg:flex flex-col w-64 bg-brand-dark text-white shrink-0 sidebar-transition sticky top-0 h-screen z-30">
       <!-- Brand -->
       <div class="flex items-center gap-3 px-5 h-16 border-b border-white/10">
-        <div class="w-9 h-9 rounded-xl bg-brand-emerald flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+        <div class="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm">
+          <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+          <i data-lucide="compass" class="hidden w-5 h-5 text-brand-emerald"></i>
         </div>
         <div class="sidebar-label overflow-hidden whitespace-nowrap">
           <div class="font-extrabold tracking-tight text-sm leading-tight">SIMAT</div>
@@ -226,8 +275,9 @@
         <div class="flex items-center gap-3 flex-1 min-w-0">
           <!-- Mobile brand -->
           <div class="flex lg:hidden items-center gap-2 shrink-0">
-            <div class="w-8 h-8 rounded-lg bg-brand-emerald flex items-center justify-center text-white">
-              <i data-lucide="compass" class="w-4 h-4"></i>
+            <div class="w-8 h-8 rounded-lg bg-white p-0.5 border border-slate-200 flex items-center justify-center">
+              <img src="Sako.png" alt="Logo Sako" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain" />
+              <i data-lucide="compass" class="hidden w-4 h-4 text-brand-emerald"></i>
             </div>
             <span class="font-extrabold text-brand-dark text-sm">SIMAT</span>
           </div>
@@ -2442,9 +2492,9 @@
                     <td class="px-3 py-2.5 text-slate-600">${u.wilayah}</td>
                     <td class="px-3 py-2.5 text-right space-x-2 whitespace-nowrap">
                       ${isSuper ? `
-                        <button onclick="resetUserPassword(${idx})" class="text-amber-600 font-semibold hover:underline">Reset</button>
-                        <button onclick="deleteUserAccount(${idx})" class="text-red-600 font-semibold hover:underline">Hapus</button>
-                      ` : `<span class="text-slate-400">Hanya Superadmin</span>`}
+                        <button onclick="resetUserPassword(${idx})" class="text-amber-600 hover:underline font-semibold">Reset PW</button>
+                        ${u.role !== 'Superadmin' ? `<button onclick="deleteUserAccount(${idx})" class="text-red-500 hover:underline font-semibold">Hapus</button>` : ''}
+                      ` : `<span class="text-slate-400">-</span>`}
                     </td>
                   </tr>
                 `).join('')}
@@ -2454,6 +2504,31 @@
         </div>
 
         ${isSuper ? `
+        <!-- Kustomisasi Tema Warna (Khusus Superadmin) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-brand-dark">Kustomisasi Tema & Warna Portal (Superadmin)</h2>
+              <p class="text-[11px] text-slate-500">Sesuaikan warna tampilan dengan identitas Logo Sako atau selera Anda. Tersimpan otomatis.</p>
+            </div>
+            <button onclick="resetCustomTheme()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Reset Default</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Warna Utama (Sidebar/Header)</span>
+              <input type="color" id="theme-dark" value="${getThemeColor('--brand-dark', '#0A2E26')}" onchange="applyCustomTheme()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Warna Aksen (Tombol/Aktif)</span>
+              <input type="color" id="theme-emerald" value="${getThemeColor('--brand-emerald', '#0F6B4E')}" onchange="applyCustomTheme()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Warna Latar Lembut</span>
+              <input type="color" id="theme-light" value="${getThemeColor('--brand-light', '#E8F5EF')}" onchange="applyCustomTheme()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+          </div>
+        </div>
+
         <!-- Matriks Hak Akses (RBAC) Dinamis -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 text-xs">
           <div>
@@ -2732,17 +2807,13 @@
             <h3 class="font-bold text-brand-dark text-base">E-Certificate Digital</h3>
             <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
-          <div class="rounded-2xl border-4 border-double border-amber-500 bg-amber-50/40 p-6 space-y-2">
-            <div class="text-[10px] font-bold tracking-widest uppercase text-amber-700">Sertifikat Penghargaan</div>
+          <div class="p-5 rounded-2xl border-2 border-amber-300 bg-amber-50/50 space-y-2">
+            <div class="text-[10px] font-bold tracking-widest uppercase text-amber-700">SAKO Pramuka SIT Lampung</div>
             <div class="text-lg font-extrabold text-brand-dark">${nama}</div>
-            <div class="text-xs text-slate-600">Atas pencapaiannya sebagai</div>
+            <div class="text-xs text-slate-600">Atas pencapaiannya sebagai:</div>
             <div class="text-sm font-bold text-brand-emerald">${eventName}</div>
-            <div class="text-[10px] text-slate-400 pt-2">SAKO Pramuka SIT Lampung • Terverifikasi Digital</div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="window.print()" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Cetak / Simpan PDF</button>
-            <button onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tutup</button>
-          </div>
+          <button onclick="window.print()" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700">Cetak / Simpan PDF</button>
         </div>
       `;
       overlay.classList.remove('hidden');
@@ -2752,49 +2823,118 @@
 
     function closeModal() {
       const overlay = document.getElementById('modal-overlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
     }
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const color = type === 'success' ? 'bg-brand-emerald text-white' : 'bg-brand-dark text-white';
-      toast.className = `${color} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold pointer-events-auto transition-all`;
-      toast.textContent = message;
-      container.appendChild(toast);
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-brand-emerald text-white',
+        info: 'bg-brand-dark text-white',
+        error: 'bg-red-600 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
       setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 300);
       }, 2800);
     }
 
     function exportCsv(type) {
-      let csv = '';
+      let rows = [];
+      let filename = 'simat_export.csv';
       if (type === 'gudep') {
-        csv = 'No Gudep,Nama Pangkalan,Jenjang,Cabang,Anggota,Status\n' +
-          sampleGudep.map(g => `"${g.no}","${g.nama}","${g.jenjang}","${g.cabang}",${g.anggota},"${g.status}"`).join('\n');
-      } else {
-        csv = 'NTA,Nama,Golongan,Pangkalan,Cabang,SKU,Status\n' +
-          sampleMembers.map(m => `"${m.nta}","${m.nama}","${m.golongan}","${m.pangkalan}","${m.cabang}","${m.sku}","${m.status}"`).join('\n');
+        filename = 'data_gudep_simat.csv';
+        rows = [['Nomor Gudep', 'Nama Pangkalan', 'Jenjang', 'SAKO Cabang', 'Anggota', 'Status']];
+        sampleGudep.forEach(g => rows.push([g.no, g.nama, g.jenjang, g.cabang, g.anggota, g.status]));
+      } else if (type === 'anggota') {
+        filename = 'data_anggota_simat.csv';
+        rows = [['NTA SIMAT', 'Nama', 'Golongan', 'Pangkalan', 'Cabang', 'SKU/Kursus', 'Status']];
+        sampleMembers.forEach(m => rows.push([m.nta, m.nama, m.golongan, m.pangkalan, m.cabang, m.sku, m.status]));
       }
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `simat_${type}_lampung.csv`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`File simat_${type}_lampung.csv berhasil diunduh.`, 'success');
+      showToast(`Berhasil mengunduh ${filename}`, 'success');
     }
 
-    // Close modal when clicking backdrop
-    document.getElementById('modal-overlay').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-overlay') closeModal();
-    });
+    // ===================== TEMA WARNA DINAMIS & SAPAAN WAKTU =====================
+    const THEME_STORAGE_KEY = 'simat_custom_theme_v1';
+    function getThemeColor(varName, fallback) {
+      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || fallback;
+    }
+    function applyCustomTheme() {
+      const dark = document.getElementById('theme-dark')?.value || '#0A2E26';
+      const emerald = document.getElementById('theme-emerald')?.value || '#0F6B4E';
+      const light = document.getElementById('theme-light')?.value || '#E8F5EF';
+      document.documentElement.style.setProperty('--brand-dark', dark);
+      document.documentElement.style.setProperty('--brand-emerald', emerald);
+      document.documentElement.style.setProperty('--brand-light', light);
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ dark, emerald, light }));
+      showToast('Tema warna portal berhasil diperbarui!', 'success');
+    }
+    function loadCustomTheme() {
+      try {
+        const raw = localStorage.getItem(THEME_STORAGE_KEY);
+        if (!raw) return;
+        const { dark, emerald, light } = JSON.parse(raw);
+        if (dark) document.documentElement.style.setProperty('--brand-dark', dark);
+        if (emerald) document.documentElement.style.setProperty('--brand-emerald', emerald);
+        if (light) document.documentElement.style.setProperty('--brand-light', light);
+      } catch (e) {}
+    }
+    function resetCustomTheme() {
+      localStorage.removeItem(THEME_STORAGE_KEY);
+      document.documentElement.style.setProperty('--brand-dark', '#0A2E26');
+      document.documentElement.style.setProperty('--brand-emerald', '#0F6B4E');
+      document.documentElement.style.setProperty('--brand-light', '#E8F5EF');
+      renderPengaturanPage();
+      showToast('Tema warna dikembalikan ke bawaan Sako.', 'info');
+    }
+
+    const SCOUT_QUOTES = [
+      'Satyaku Kudarmakan, Darmaku Kubaktikan — terus bergerak menebar manfaat.',
+      'Pandu sejati selalu siap sedia dalam segala situasi dan tetap rendah hati.',
+      'Alam adalah guru terbaik bagi jiwa-jiwa yang tangguh dan mandiri.',
+      'Satu langkah kecil dalam kebaikan lebih berarti daripada seribu rencana.',
+      'Disiplin, berani, dan setia adalah kompas utama seorang Pramuka SIT.',
+      'Pemimpin besar lahir dari latihan yang tekun dan ukhuwah yang kuat.',
+      'Jaga shalat, jaga akhlak, dan jadilah pelopor kebaikan di mana pun berada.',
+      'Berpetualang melatih fisik, berdzikir menguatkan jiwa.'
+    ];
+    function updateGreetingAndQuote() {
+      const now = new Date();
+      const hour = now.getHours();
+      let greeting = 'Selamat Malam, Pandu Hebat!';
+      if (hour >= 4 && hour < 11) greeting = 'Selamat Pagi, Pandu Hebat!';
+      else if (hour >= 11 && hour < 15) greeting = 'Selamat Siang, Pandu Tangguh!';
+      else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore, Pandu Sejati!';
+
+      const greetEl = document.getElementById('dynamic-greeting');
+      const quoteEl = document.getElementById('dynamic-quote');
+      const clockEl = document.getElementById('dynamic-clock');
+      if (greetEl) greetEl.textContent = greeting;
+      if (quoteEl) quoteEl.textContent = `"${SCOUT_QUOTES[hour % SCOUT_QUOTES.length]}"`;
+      if (clockEl) clockEl.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    }
 
     // Init
     window.addEventListener('DOMContentLoaded', () => {
+      loadCustomTheme();
+      updateGreetingAndQuote();
+      setInterval(updateGreetingAndQuote, 30000);
       loadData();
       const roleSwitcher = document.getElementById('role-switcher');
       if (roleSwitcher) {
