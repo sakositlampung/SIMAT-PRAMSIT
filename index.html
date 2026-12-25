@@ -53,8 +53,49 @@
   </style>
 </head>
 <body class="text-slate-800 antialiased overflow-x-hidden">
+  <!-- Login Gatekeeper Overlay -->
+  <div id="login-screen" class="fixed inset-0 z-[100] bg-gradient-to-br from-brand-dark via-emerald-950 to-brand-emerald flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-white/10">
+      <div class="bg-brand-dark p-6 text-center text-white space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-brand-emerald mx-auto flex items-center justify-center shadow-lg">
+          <i data-lucide="compass" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">SIMAT Pramuka SIT Lampung</h1>
+        <p class="text-xs text-emerald-200/80">Silakan masuk menggunakan akun Anda untuk mengakses portal.</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="p-6 space-y-4 text-xs">
+        <div id="login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold"></div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Username atau Email</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="login-username" type="text" required placeholder="Contoh: superadmin" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Kata Sandi (Password)</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-brand-emerald bg-slate-50 focus:bg-white transition-all" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-brand-emerald hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition-all">
+          Masuk ke Portal
+        </button>
+        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+          <div class="font-bold text-slate-700">Akun Demo Siap Pakai:</div>
+          <div class="grid grid-cols-1 gap-1 font-mono text-[10px]">
+            <div>• <span class="font-bold text-brand-dark">superadmin</span> / <span class="text-brand-emerald">admin123</span> (Superadmin)</div>
+            <div>• <span class="font-bold text-brand-dark">sakocab</span> / <span class="text-brand-emerald">sakocab123</span> (Admin Sakocab)</div>
+            <div>• <span class="font-bold text-brand-dark">gudep</span> / <span class="text-brand-emerald">gudep123</span> (Admin Gudep)</div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- App Shell -->
-  <div class="flex min-h-screen w-full">
+  <div id="app-shell" class="hidden flex min-h-screen w-full">
     <!-- Sidebar Desktop -->
     <aside id="sidebar" class="hidden lg:flex flex-col w-64 bg-brand-dark text-white shrink-0 sidebar-transition sticky top-0 h-screen z-30">
       <!-- Brand -->
@@ -71,7 +112,7 @@
       <!-- Navigation -->
       <nav class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-1 text-xs font-medium">
         <div class="sidebar-label px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-200/60">Menu Utama</div>
-        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-brand-emerald text-white transition-all">
+        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/15 text-white font-bold transition-all">
           <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label">Dashboard</span>
         </button>
@@ -83,7 +124,7 @@
           <i data-lucide="school" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label">Gudep & Pangkalan</span>
         </button>
-        <!-- Menu Baru: Administrasi Gudep Online (dengan Sub-menu) -->
+        <!-- Menu Administrasi Gudep Online (dengan Sub-menu) -->
         <div class="space-y-1">
           <button data-nav="adm_gudep" onclick="toggleAdmSubmenu()" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-emerald-100/80 hover:bg-white/10 hover:text-white transition-all">
             <span class="flex items-center gap-3 min-w-0">
@@ -221,16 +262,16 @@
             <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
           </button>
 
-          <button onclick="toggleDarkMode()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-all" title="Mode Gelap / Terang">
-            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
-          </button>
-
-          <button onclick="openSmartIdModal('Admin Daerah', '18.00.2026.0001', 'Pengurus Daerah')" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 transition-all">
-            <div id="topbar-avatar" class="w-7 h-7 rounded-lg bg-brand-dark text-white flex items-center justify-center text-xs font-bold">AD</div>
+          <button onclick="openSmartIdModal(currentUser?.nama || currentRole, '18.00.2026.0001', currentRole)" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 transition-all">
+            <div id="topbar-avatar" class="w-7 h-7 rounded-lg bg-brand-dark text-white flex items-center justify-center text-xs font-bold">SA</div>
             <div class="hidden sm:block text-left leading-tight">
-              <div id="topbar-role-name" class="text-xs font-bold text-brand-dark">Admin Daerah</div>
+              <div id="topbar-role-name" class="text-xs font-bold text-brand-dark">Superadmin</div>
               <div class="text-[10px] text-slate-500">SAKO SIT Lampung</div>
             </div>
+          </button>
+
+          <button onclick="handleLogout()" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition-all" title="Keluar / Logout">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
           </button>
         </div>
       </header>
@@ -427,32 +468,159 @@
     let chartInstance = null;
     let mapInstance = null;
 
+    // ===================== ROUTING / NAVIGATION =====================
+    function navigate(page) {
+      currentPage = page;
+      // Update active state on sidebar buttons
+      document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
+        if (btn.dataset.nav === page) {
+          btn.classList.add('bg-white/15', 'text-white', 'font-bold');
+          btn.classList.remove('text-emerald-100/80');
+        } else {
+          btn.classList.remove('bg-white/15', 'text-white', 'font-bold');
+          btn.classList.add('text-emerald-100/80');
+        }
+      });
+
+      const routes = {
+        dashboard: renderDashboard,
+        organisasi: renderOrganisasiPage,
+        gudep: renderGudepPage,
+        adm_gudep: renderAdmGudepPage,
+        keanggotaan: renderKeanggotaanPage,
+        kegiatan: renderKegiatanPage,
+        perkemahan: renderPerkemahanPage,
+        pembinaan: renderPembinaanPage,
+        karakter: renderKarakterPage,
+        peta: renderPetaPage,
+        prestasi: renderPrestasiPage,
+        library: renderLibraryPage,
+        keuangan: renderKeuanganPage,
+        monev: renderMonevPage,
+        publikasi: renderPublikasiPage,
+        laporan: renderLaporanPage,
+        pengaturan: renderPengaturanPage
+      };
+
+      const renderFn = routes[page] || renderDashboard;
+      renderFn();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     // ===================== MULTI-USER, RBAC & MENU DINAMIS =====================
+    let currentUser = null;
     window.simatUsers = [
-      { id: 'u1', nama: 'Superadmin Daerah', email: 'superadmin@simat.id', role: 'Superadmin', wilayah: 'Provinsi Lampung', status: 'Aktif' },
-      { id: 'u2', nama: 'Admin Sakocab BDL', email: 'sakocab.bdl@simat.id', role: 'Admin Sakocab', wilayah: 'Bandar Lampung', status: 'Aktif' },
-      { id: 'u3', nama: 'Admin Gudep Baitul Jannah', email: 'gudep.bj@simat.id', role: 'Admin Gudep', wilayah: 'SMPIT Baitul Jannah', status: 'Aktif' }
+      { id: 'u1', username: 'superadmin', password: 'admin123', nama: 'Superadmin Daerah', email: 'superadmin@simat.id', role: 'Superadmin', wilayah: 'Provinsi Lampung', status: 'Aktif' },
+      { id: 'u2', username: 'sakocab', password: 'sakocab123', nama: 'Admin Sakocab BDL', email: 'sakocab.bdl@simat.id', role: 'Admin Sakocab', wilayah: 'Bandar Lampung', status: 'Aktif' },
+      { id: 'u3', username: 'gudep', password: 'gudep123', nama: 'Admin Gudep Baitul Jannah', email: 'gudep.bj@simat.id', role: 'Admin Gudep', wilayah: 'SMPIT Baitul Jannah', status: 'Aktif' }
+    ];
+
+    const ALL_MENUS = [
+      { id: 'dashboard', label: 'Dashboard' },
+      { id: 'organisasi', label: 'Organisasi' },
+      { id: 'gudep', label: 'Gudep & Pangkalan' },
+      { id: 'adm_gudep', label: 'Administrasi Gudep' },
+      { id: 'keanggotaan', label: 'Keanggotaan' },
+      { id: 'kegiatan', label: 'Kegiatan & Event' },
+      { id: 'perkemahan', label: 'Perkemahan' },
+      { id: 'pembinaan', label: 'Pembinaan & E-SKU' },
+      { id: 'karakter', label: 'Karakter Islami' },
+      { id: 'peta', label: 'Peta Sebaran' },
+      { id: 'prestasi', label: 'Prestasi & Ranking' },
+      { id: 'library', label: 'Digital Library' },
+      { id: 'keuangan', label: 'Keuangan & Aset' },
+      { id: 'monev', label: 'Monitoring & Evaluasi' },
+      { id: 'publikasi', label: 'Publikasi & Media' },
+      { id: 'laporan', label: 'Laporan & E-Letter' },
+      { id: 'pengaturan', label: 'Pengaturan & RBAC' }
     ];
 
     window.rolePermissions = {
-      'Superadmin': ['dashboard','organisasi','gudep','adm_gudep','keanggotaan','kegiatan','perkemahan','pembinaan','karakter','peta','prestasi','library','keuangan','monev','publikasi','laporan','pengaturan'],
+      'Superadmin': ALL_MENUS.map(m => m.id),
       'Admin Sakocab': ['dashboard','organisasi','gudep','keanggotaan','kegiatan','perkemahan','pembinaan','peta','prestasi','library','monev','publikasi','laporan'],
       'Admin Gudep': ['dashboard','gudep','adm_gudep','keanggotaan','kegiatan','pembinaan','karakter','library','laporan']
     };
 
-    window.customMenus = [
-      // Menu tambahan yang dibuat Superadmin akan muncul di sini
-    ];
+    function handleLogin(e) {
+      e.preventDefault();
+      const uname = document.getElementById('login-username').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
 
-    // ===================== PERSISTENCE & AUDIT LOG =====================
-    const STORAGE_KEY = 'simat_lampung_data_v2';
-    let auditLogs = [
-      { waktu: 'Hari ini, 09:15', aktor: 'Superadmin', aksi: 'Sistem SIMAT Multi-User & Cloud Sync diaktifkan.' }
-    ];
+      const found = window.simatUsers.find(u =>
+        ((u.username && u.username.toLowerCase() === uname) || (u.email && u.email.toLowerCase() === uname)) &&
+        (u.password === pass)
+      );
+
+      if (!found) {
+        errEl.textContent = 'Username/email atau kata sandi salah. Silakan coba lagi.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      currentUser = found;
+      currentRole = found.role;
+      sessionStorage.setItem('simat_session_user', found.id);
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const roleNameEl = document.getElementById('topbar-role-name');
+      const avatarEl = document.getElementById('topbar-avatar');
+      const roleSwitcher = document.getElementById('role-switcher');
+      if (roleNameEl) roleNameEl.textContent = found.nama;
+      if (avatarEl) avatarEl.textContent = found.nama.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      if (roleSwitcher) {
+        roleSwitcher.value = found.role;
+        roleSwitcher.classList.toggle('xl:block', found.role === 'Superadmin');
+      }
+
+      applyRoleSidebar();
+      window.renderCustomSidebarMenus();
+      logActivity(`Login ke portal sebagai ${found.role} (${found.nama})`);
+      navigate('dashboard');
+      showToast(`Selamat datang, ${found.nama}!`, 'success');
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      sessionStorage.removeItem('simat_session_user');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      showToast('Anda telah keluar dari portal.', 'info');
+    }
+
+    function toggleRolePermission(role, menuId) {
+      if (role === 'Superadmin') return;
+      if (!Array.isArray(window.rolePermissions[role])) window.rolePermissions[role] = [];
+      const idx = window.rolePermissions[role].indexOf(menuId);
+      if (idx === -1) window.rolePermissions[role].push(menuId);
+      else window.rolePermissions[role].splice(idx, 1);
+      saveData();
+      applyRoleSidebar();
+      logActivity(`Mengubah hak akses menu "${menuId}" untuk peran ${role}`);
+      showToast(`Hak akses ${role} diperbarui!`, 'success');
+    }
+
+    const STORAGE_KEY = 'simat_lampung_state_v1';
+    window.customMenus = window.customMenus || [];
+    let auditLogs = [];
+
+    function logActivity(aksi) {
+      auditLogs.unshift({
+        aktor: currentUser?.nama || currentRole,
+        aksi,
+        waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+      });
+      if (auditLogs.length > 50) auditLogs.pop();
+      saveData();
+    }
 
     function saveData() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        const payload = {
           gudep: sampleGudep,
           members: sampleMembers,
           events: sampleEvents,
@@ -463,8 +631,9 @@
           users: window.simatUsers,
           roles: window.rolePermissions,
           customMenus: window.customMenus
-        }));
-        if (window.firebaseSync?.enabled) {
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (window.firebaseSync && window.firebaseSync.enabled) {
           window.firebaseSync.pushState('users', window.simatUsers);
           window.firebaseSync.pushState('roles', window.rolePermissions);
           window.firebaseSync.pushState('customMenus', window.customMenus);
@@ -2284,6 +2453,42 @@
           </div>
         </div>
 
+        ${isSuper ? `
+        <!-- Matriks Hak Akses (RBAC) Dinamis -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 text-xs">
+          <div>
+            <h2 class="text-sm font-bold text-brand-dark">Matriks Pengaturan Hak Akses & Menu per Peran</h2>
+            <p class="text-[11px] text-slate-500">Centang menu apa saja yang boleh diakses oleh setiap peran. Perubahan langsung aktif dan tersimpan otomatis.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse border border-slate-200">
+              <thead class="bg-slate-50 text-slate-700">
+                <tr>
+                  <th class="border border-slate-200 px-3 py-2">Menu / Fitur Portal</th>
+                  <th class="border border-slate-200 px-3 py-2 text-center">Superadmin</th>
+                  <th class="border border-slate-200 px-3 py-2 text-center">Admin Sakocab</th>
+                  <th class="border border-slate-200 px-3 py-2 text-center">Admin Gudep</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ALL_MENUS.map(m => {
+                  const sChecked = true;
+                  const cChecked = (window.rolePermissions['Admin Sakocab'] || []).includes(m.id);
+                  const gChecked = (window.rolePermissions['Admin Gudep'] || []).includes(m.id);
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-700">${m.label}</td>
+                      <td class="border border-slate-200 px-3 py-2 text-center"><input type="checkbox" checked disabled class="w-4 h-4 accent-emerald-700 opacity-60" /></td>
+                      <td class="border border-slate-200 px-3 py-2 text-center"><input type="checkbox" ${cChecked ? 'checked' : ''} onchange="toggleRolePermission('Admin Sakocab', '${m.id}')" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>
+                      <td class="border border-slate-200 px-3 py-2 text-center"><input type="checkbox" ${gChecked ? 'checked' : ''} onchange="toggleRolePermission('Admin Gudep', '${m.id}')" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        ` : ''}
+
         <!-- Menu Samping Tambahan (Kustom Superadmin) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 text-xs">
           <h2 class="text-sm font-bold text-brand-dark">Menu Samping Tambahan (Dinamis)</h2>
@@ -2599,12 +2804,23 @@
           <option value="Admin Gudep">Role: Admin Gudep</option>
         `;
       }
-      const roleNameEl = document.getElementById('topbar-role-name');
-      if (roleNameEl) roleNameEl.textContent = currentRole;
       window.renderCustomSidebarMenus();
       applyRoleSidebar();
       if (window.firebaseSync) window.firebaseSync.init();
-      renderDashboard();
+
+      // Cek sesi login sebelumnya
+      const savedUserId = sessionStorage.getItem('simat_session_user');
+      const savedUser = savedUserId ? window.simatUsers.find(u => u.id === savedUserId) : null;
+      if (savedUser) {
+        currentUser = savedUser;
+        currentRole = savedUser.role;
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        const roleNameEl = document.getElementById('topbar-role-name');
+        if (roleNameEl) roleNameEl.textContent = savedUser.nama;
+        renderDashboard();
+      }
+      lucide.createIcons();
     });
   </script>
 </body>
