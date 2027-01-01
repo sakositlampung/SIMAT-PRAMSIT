@@ -1,0 +1,76 @@
+:root {
+  --brand-dark: #5C0A0A;
+  --brand-emerald: #B91C1C;
+  --brand-light: #FEF2F2;
+  --brand-gold: #F59E0B;
+  --brand-btn-gradient: linear-gradient(135deg, #B91C1C 0%, #D97706 100%);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #FDF8F6;
+}
+
+.login-bg {
+  background: linear-gradient(135deg, #450A0A 0%, #991B1B 50%, #D97706 100%);
+}
+
+.bg-brand-dark {
+  background: linear-gradient(180deg, #5C0A0A 0%, #7F1D1D 60%, #991B1B 100%) !important;
+}
+
+.bg-brand-emerald {
+  background: var(--brand-btn-gradient) !important;
+}
+
+.bg-brand-light {
+  background: linear-gradient(135deg, #FEF2F2 0%, #FEF3C7 100%) !important;
+}
+
+.text-brand-dark { color: #5C0A0A !important; }
+.text-brand-emerald { color: #B91C1C !important; }
+.border-brand-emerald { border-color: #B91C1C !important; }
+
+.sidebar-transition {
+  transition: width 0.22s ease, transform 0.22s ease;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Dark Mode Kompatibel Penuh */
+body.dark-mode {
+  background-color: #1A0808;
+  color: #F8FAFC;
+}
+body.dark-mode header,
+body.dark-mode #mobile-bottom-nav {
+  background-color: rgba(45, 13, 13, 0.95) !important;
+  border-color: #7F1D1D !important;
+}
+body.dark-mode .bg-white {
+  background-color: #2B0D0D !important;
+  border-color: #6B1A1A !important;
+  color: #F8FAFC !important;
+}
+body.dark-mode .bg-brand-light {
+  background: linear-gradient(135deg, #3D1212 0%, #4A240B 100%) !important;
+}
+body.dark-mode .text-brand-dark { color: #FDE68A !important; }
+body.dark-mode .text-brand-emerald { color: #FCA5A5 !important; }
+body.dark-mode .text-slate-800,
+body.dark-mode .text-slate-700 { color: #F1F5F9 !important; }
+body.dark-mode .text-slate-600,
+body.dark-mode .text-slate-500 { color: #CBD5E1 !important; }
+body.dark-mode .bg-slate-50,
+body.dark-mode .bg-slate-100,
+body.dark-mode .bg-red-50\/70 { background-color: #3A1212 !important; }
+body.dark-mode .border-slate-200,
+body.dark-mode .border-slate-100 { border-color: #6B1A1A !important; }
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background-color: #220909 !important;
+  color: #F8FAFC !important;
+  border-color: #7F1D1D !important;
+}
