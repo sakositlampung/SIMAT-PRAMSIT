@@ -22,7 +22,9 @@ export const defaultGudep = [
   { id: 3, kode: '18.02.003-004', nama: 'SMAIT Al-Kautsar Metro', sakocab: 'Metro', jenjang: 'Penegak', kamabigus: 'Dra. Siti Maryam', anggota: 198, status: 'Aktif', lat: -5.1131, lng: 105.3067, akreditasi: 'A' },
   { id: 4, kode: '18.03.007-008', nama: 'SDIT Harapan Insani', sakocab: 'Lampung Selatan', jenjang: 'Siaga', kamabigus: 'Budi Santoso, S.Pd', anggota: 140, status: 'Aktif', lat: -5.7336, lng: 105.5952, akreditasi: 'B' },
   { id: 5, kode: '18.04.011-012', nama: 'SMPIT Insan Kamil', sakocab: 'Lampung Tengah', jenjang: 'Penggalang', kamabigus: 'M. Yusuf, M.Pd.I', anggota: 215, status: 'Aktif', lat: -4.9625, lng: 105.2163, akreditasi: 'A' },
-  { id: 6, kode: '18.05.005-006', nama: 'SDIT Cahaya Madani', sakocab: 'Pringsewu', jenjang: 'Siaga & Penggalang', kamabigus: 'Rina Marlina, S.Pd', anggota: 164, status: 'Perlu Update', lat: -5.3589, lng: 104.9746, akreditasi: 'B' }
+  { id: 6, kode: '18.05.005-006', nama: 'SDIT Cahaya Madani', sakocab: 'Pringsewu', jenjang: 'Siaga & Penggalang', kamabigus: 'Rina Marlina, S.Pd', anggota: 164, status: 'Perlu Update', lat: -5.3589, lng: 104.9746, akreditasi: 'B' },
+  { id: 7, kode: '18.01.021-022', nama: 'TKIT Permata Bunda', sakocab: 'Bandar Lampung', jenjang: 'Pra Siaga', kamabigus: 'Bunda Siti Aminah, S.Pd', anggota: 85, status: 'Aktif', lat: -5.3850, lng: 105.2602, akreditasi: 'A' },
+  { id: 8, kode: '18.02.019-020', nama: 'PAUDIT & TKIT Al-Muhsin Metro', sakocab: 'Metro', jenjang: 'Pra Siaga', kamabigus: 'Bunda Nurhayati, S.Pd.AUD', anggota: 72, status: 'Aktif', lat: -5.1180, lng: 105.3110, akreditasi: 'A' }
 ];
 
 export const defaultAnggota = [
