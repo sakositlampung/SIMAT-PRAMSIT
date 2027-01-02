@@ -22,6 +22,7 @@ export function loadExternalCSS(href) {
 }
 
 export function refreshIcons() {
+  enhanceAllTables();
   if (window.lucide) window.lucide.createIcons();
 }
 
@@ -124,4 +125,156 @@ export async function exportToPDF(title, headers, rows, filename = 'laporan-sima
   } catch {
     showToast('Gagal memuat modul PDF. Periksa koneksi internet.', 'error');
   }
+}
+
+
+// =========================================================================
+// GLOBAL TABLE ENHANCER: Pagination (10, 25, 50, 100) & Expandable Search
+// =========================================================================
+export function enhanceAllTables(rootEl = document.getElementById('main-content')) {
+  if (!rootEl) return;
+  const tables = rootEl.querySelectorAll('table');
+  tables.forEach(table => {
+    if (table.dataset.tableEnhanced === '1' || table.dataset.noEnhance === '1') return;
+    if (table.closest('#modal-overlay')) return;
+    const tbody = table.querySelector('tbody');
+    if (!tbody) return;
+
+    table.dataset.tableEnhanced = '1';
+
+    // Cari wrapper overflow-x-auto agar toolbar berada tepat di atas tabel
+    const scrollWrap = table.closest('.overflow-x-auto') || table;
+    const parent = scrollWrap.parentElement;
+    if (!parent) return;
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'simat-table-toolbar px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]';
+    toolbar.innerHTML = `
+      <div class="flex items-center gap-2 text-slate-600 font-semibold">
+        <span>Tampilkan</span>
+        <select class="simat-page-size px-2 py-1 rounded-lg border border-slate-200 bg-white text-brand-dark font-bold outline-none cursor-pointer">
+          <option value="10" selected>10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+        <span>data</span>
+        <span class="simat-page-info text-slate-400 font-medium hidden sm:inline ml-1"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Expandable Search -->
+        <div class="simat-search-wrap flex items-center bg-white border border-slate-200 rounded-xl transition-all duration-300 overflow-hidden shadow-xs">
+          <button type="button" class="simat-search-toggle w-8 h-8 flex items-center justify-center text-slate-500 hover:text-brand-emerald shrink-0" title="Cari di tabel">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+          </button>
+          <input type="text" placeholder="Cari data tabel..." class="simat-search-input w-0 opacity-0 pointer-events-none text-xs text-slate-700 outline-none bg-transparent transition-all duration-300" />
+        </div>
+        <!-- Pagination Controls -->
+        <div class="flex items-center gap-1">
+          <button type="button" class="simat-page-prev px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-red-50 text-slate-600 font-bold disabled:opacity-40" title="Sebelumnya">&lsaquo;</button>
+          <span class="simat-page-num px-2 py-1 font-bold text-brand-dark">1 / 1</span>
+          <button type="button" class="simat-page-next px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-red-50 text-slate-600 font-bold disabled:opacity-40" title="Berikutnya">&rsaquo;</button>
+        </div>
+      </div>
+    `;
+
+    parent.insertBefore(toolbar, scrollWrap);
+
+    const allRows = Array.from(tbody.querySelectorAll('tr'));
+    const sizeSelect = toolbar.querySelector('.simat-page-size');
+    const infoEl = toolbar.querySelector('.simat-page-info');
+    const pageNumEl = toolbar.querySelector('.simat-page-num');
+    const prevBtn = toolbar.querySelector('.simat-page-prev');
+    const nextBtn = toolbar.querySelector('.simat-page-next');
+    const searchWrap = toolbar.querySelector('.simat-search-wrap');
+    const searchBtn = toolbar.querySelector('.simat-search-toggle');
+    const searchInput = toolbar.querySelector('.simat-search-input');
+
+    let currentPage = 1;
+    let pageSize = 10;
+    let query = '';
+
+    function applyPagination() {
+      const matched = allRows.filter(tr => {
+        if (!query) return true;
+        return tr.textContent.toLowerCase().includes(query);
+      });
+
+      const total = matched.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * pageSize;
+      const end = start + pageSize;
+
+      allRows.forEach(tr => { tr.style.display = 'none'; });
+      matched.slice(start, end).forEach(tr => { tr.style.display = ''; });
+
+      const showStart = total === 0 ? 0 : start + 1;
+      const showEnd = Math.min(end, total);
+      if (infoEl) infoEl.textContent = `(${showStart}–${showEnd} dari ${total})`;
+      if (pageNumEl) pageNumEl.textContent = `${currentPage} / ${totalPages}`;
+      if (prevBtn) prevBtn.disabled = currentPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+    }
+
+    sizeSelect.addEventListener('change', () => {
+      pageSize = Number(sizeSelect.value) || 10;
+      currentPage = 1;
+      applyPagination();
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        applyPagination();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      currentPage++;
+      applyPagination();
+    });
+
+    // Expandable Search: klik melebar otomatis, klik bebas menciut otomatis
+    function expandSearch() {
+      searchInput.classList.remove('w-0', 'opacity-0', 'pointer-events-none');
+      searchInput.classList.add('w-40', 'sm:w-52', 'opacity-100', 'pointer-events-auto', 'pr-2.5');
+      searchWrap.classList.add('border-brand-emerald', 'ring-2', 'ring-red-100');
+      searchInput.focus();
+    }
+
+    function collapseSearch() {
+      searchInput.classList.add('w-0', 'opacity-0', 'pointer-events-none');
+      searchInput.classList.remove('w-40', 'sm:w-52', 'opacity-100', 'pointer-events-auto', 'pr-2.5');
+      searchWrap.classList.remove('border-brand-emerald', 'ring-2', 'ring-red-100');
+    }
+
+    searchBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (searchInput.classList.contains('w-0')) {
+        expandSearch();
+      } else {
+        searchInput.focus();
+      }
+    });
+
+    searchWrap.addEventListener('click', (e) => e.stopPropagation());
+
+    searchInput.addEventListener('input', () => {
+      query = searchInput.value.trim().toLowerCase();
+      currentPage = 1;
+      applyPagination();
+    });
+
+    document.addEventListener('click', () => {
+      if (!searchInput.classList.contains('w-0')) {
+        collapseSearch();
+      }
+    });
+
+    applyPagination();
+  });
+
+  if (window.lucide) window.lucide.createIcons();
 }
