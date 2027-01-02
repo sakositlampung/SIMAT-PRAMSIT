@@ -1,4 +1,4 @@
-import { appState, saveState } from '../core/state.js';
+import { appState, saveState, getUserScope, getScopedGudep, getScopedAnggota, getScopedPembina } from '../core/state.js';
 import {
   openModal,
   closeModal,
@@ -119,6 +119,8 @@ export async function render(container) {
     } else {
       renderAnggotaPangkalanList(container);
     }
+    injectGudepImportButtons(container);
+    refreshIcons();
     return;
   }
 
@@ -128,10 +130,14 @@ export async function render(container) {
     } else {
       renderPembinaSummaryView(container);
     }
+    injectGudepImportButtons(container);
+    refreshIcons();
     return;
   }
 
   await renderDashboardGudepView(container);
+  injectGudepImportButtons(container);
+  refreshIcons();
 }
 
 function bindSubViewSwitchers(container) {
@@ -1279,4 +1285,184 @@ function openPembinaModal(item, lockedGudep, container) {
     }
     showToast(isEdit ? 'Data Pembina diperbarui!' : 'Pembina baru ditambahkan!', 'success');
   });
+}
+
+
+// =========================================================================
+// UPLOAD EXCEL MASAL (GUDEP, SISWA/ANGGOTA, PEMBINA) — BERBASIS AKUN
+// =========================================================================
+function injectGudepImportButtons(container) {
+  const scope = getUserScope();
+  const tab = appState.currentGudepTab || 'pangkalan';
+
+  // Cari area tombol aksi di header halaman
+  const btnBar = container.querySelector('.flex.flex-wrap.gap-2');
+  if (!btnBar || btnBar.querySelector('#btn-simat-import-xls')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'btn-simat-import-xls';
+  btn.type = 'button';
+  btn.className = 'px-3.5 py-2 rounded-xl bg-brand-dark text-amber-200 text-xs font-bold flex items-center gap-1.5 shadow-sm hover:opacity-90';
+  btn.innerHTML = `<i data-lucide="upload" class="w-4 h-4"></i> Upload Excel`;
+  btn.addEventListener('click', () => openBatchExcelImportModal(tab, container));
+  btnBar.prepend(btn);
+
+  // Jika Admin Gudep, tampilkan badge isolasi pangkalan
+  if (scope.isGudep && !container.querySelector('#gudep-scope-banner')) {
+    const banner = document.createElement('div');
+    banner.id = 'gudep-scope-banner';
+    banner.className = 'px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold flex items-center gap-2';
+    banner.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4 text-brand-emerald shrink-0"></i><span>Mode Akses Gudep: Anda login sebagai <b>${scope.gudep}</b> (${scope.sakocab}). Data yang tampil dan diinput (manual / Excel) terkunci khusus untuk pangkalan Anda.</span>`;
+    container.prepend(banner);
+  }
+}
+
+function openBatchExcelImportModal(tab, container) {
+  const scope = getUserScope();
+  const cfgMap = {
+    pangkalan: {
+      title: 'Upload Excel Data Gudep / Pangkalan',
+      headers: ['Kode', 'Nama', 'Sakocab', 'Jenjang', 'Kamabigus', 'NoHpKaGudep', 'Anggota', 'Akreditasi'],
+      sample: ['18.01.099-100', scope.gudep || 'SDIT Insan Mulia', scope.sakocab === 'all' ? 'Bandar Lampung' : scope.sakocab, 'Siaga & Penggalang', 'Ust. Abdullah, S.Pd', '0812-0000-1111', 120, 'A'],
+      file: 'template-gudep'
+    },
+    anggota: {
+      title: 'Upload Excel Data Siswa / Anggota',
+      headers: ['NTA', 'Nama', 'Gudep', 'Sakocab', 'Golongan', 'Tingkatan'],
+      sample: ['18.01.2026.9001', 'Ahmad Zaki', scope.gudep || 'SDIT Permata Bunda 1', scope.sakocab === 'all' ? 'Bandar Lampung' : scope.sakocab, 'Penggalang', 'Ramu'],
+      file: 'template-siswa-anggota'
+    },
+    pembina: {
+      title: 'Upload Excel Data Pembina',
+      headers: ['NTA', 'Nama', 'Gudep', 'Sakocab', 'Jabatan', 'Kualifikasi', 'NoHp'],
+      sample: ['18.01.1990.8001', 'Kak Fajar Nugroho, S.Pd', scope.gudep || 'SDIT Permata Bunda 1', scope.sakocab === 'all' ? 'Bandar Lampung' : scope.sakocab, 'Pembina Penggalang', 'KMD', '0812-8888-9999'],
+      file: 'template-pembina'
+    }
+  };
+  const cfg = cfgMap[tab] || cfgMap.anggota;
+
+  openModal(`
+    <div class="px-6 py-4 bg-brand-dark text-white flex items-center justify-between">
+      <h3 class="font-bold text-sm">${cfg.title}</h3>
+      <button onclick="window.SIMAT.closeModal()" class="text-white/70 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="p-6 space-y-4 text-xs">
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+        Kolom Excel: <b>${cfg.headers.join(', ')}</b>.
+        ${scope.isGudep ? `<br/>Otomatis dikunci ke pangkalan <b>${scope.gudep}</b> (${scope.sakocab}).` : ''}
+      </div>
+      <button id="btn-dl-tpl-batch" type="button" class="px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 font-bold inline-flex items-center gap-1.5">
+        <i data-lucide="download" class="w-4 h-4"></i> Unduh Template Excel (.xlsx)
+      </button>
+      <div>
+        <label class="block font-bold mb-1">Pilih File Excel (.xlsx / .xls / .csv)</label>
+        <input id="file-xls-batch" type="file" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="window.SIMAT.closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-600">Batal</button>
+        <button id="btn-do-batch-import" type="button" class="px-4 py-2 rounded-xl bg-brand-emerald text-white font-bold">Proses Import</button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('btn-dl-tpl-batch')?.addEventListener('click', () => {
+    downloadExcelTemplate(cfg.headers, cfg.sample, cfg.file);
+  });
+
+  document.getElementById('btn-do-batch-import')?.addEventListener('click', async () => {
+    const file = document.getElementById('file-xls-batch')?.files?.[0];
+    if (!file) return showToast('Pilih file Excel terlebih dahulu.', 'error');
+    try {
+      const rows = await parseExcelFile(file);
+      let count = 0;
+      if (tab === 'pangkalan') {
+        rows.forEach((r, i) => {
+          const nama = scope.isGudep ? scope.gudep : String(r.Nama || r.nama || '').trim();
+          if (!nama) return;
+          const payload = {
+            id: Date.now() + i,
+            kode: String(r.Kode || r.kode || `18.01.${100 + i}`).trim(),
+            nama,
+            sakocab: (scope.isGudep || scope.isSakocab) ? scope.sakocab : String(r.Sakocab || r.sakocab || 'Bandar Lampung').trim(),
+            jenjang: String(r.Jenjang || r.jenjang || 'Siaga & Penggalang').trim(),
+            kamabigus: String(r.Kamabigus || r.kamabigus || '-').trim(),
+            noHpKaGudep: String(r.NoHpKaGudep || r.noHpKaGudep || '-').trim(),
+            anggota: Number(r.Anggota || r.anggota || 0),
+            garuda: Number(r.Garuda || r.garuda || 0),
+            status: 'Aktif',
+            lat: -5.39,
+            lng: 105.26,
+            akreditasi: String(r.Akreditasi || r.akreditasi || 'A').trim()
+          };
+          const existingIdx = appState.gudep.findIndex(g => g.nama === nama);
+          if (existingIdx >= 0) {
+            appState.gudep[existingIdx] = { ...appState.gudep[existingIdx], ...payload, id: appState.gudep[existingIdx].id };
+          } else if (!scope.isGudep) {
+            appState.gudep.unshift(payload);
+          }
+          count++;
+        });
+        saveState('gudep', appState.gudep);
+      } else if (tab === 'anggota') {
+        rows.forEach((r, i) => {
+          const nama = String(r.Nama || r.nama || '').trim();
+          if (!nama) return;
+          appState.anggota.unshift({
+            id: Date.now() + i,
+            nta: String(r.NTA || r.nta || `18.01.2026.${Math.floor(1000 + Math.random()*9000)}`).trim(),
+            nama,
+            gudep: scope.isGudep ? scope.gudep : String(r.Gudep || r.gudep || '').trim(),
+            sakocab: (scope.isGudep || scope.isSakocab) ? scope.sakocab : String(r.Sakocab || r.sakocab || 'Bandar Lampung').trim(),
+            golongan: String(r.Golongan || r.golongan || 'Penggalang').trim(),
+            tingkatan: String(r.Tingkatan || r.tingkatan || 'Ramu').trim(),
+            status: 'Aktif'
+          });
+          count++;
+        });
+        saveState('anggota', appState.anggota);
+      } else if (tab === 'pembina') {
+        if (!appState.pembina) appState.pembina = [];
+        rows.forEach((r, i) => {
+          const nama = String(r.Nama || r.nama || '').trim();
+          if (!nama) return;
+          appState.pembina.unshift({
+            id: Date.now() + i,
+            nta: String(r.NTA || r.nta || `18.01.1990.${Math.floor(1000 + Math.random()*9000)}`).trim(),
+            nama,
+            gudep: scope.isGudep ? scope.gudep : String(r.Gudep || r.gudep || '').trim(),
+            sakocab: (scope.isGudep || scope.isSakocab) ? scope.sakocab : String(r.Sakocab || r.sakocab || 'Bandar Lampung').trim(),
+            jabatan: String(r.Jabatan || r.jabatan || 'Pembina').trim(),
+            kualifikasi: String(r.Kualifikasi || r.kualifikasi || 'KMD').trim(),
+            noHp: String(r.NoHp || r.noHp || '-').trim(),
+            status: 'Aktif'
+          });
+          count++;
+        });
+        saveState('pembina', appState.pembina);
+      }
+      closeModal();
+      await render(container);
+      showToast(`${count} data berhasil diimpor dari Excel!`, 'success');
+    } catch (err) {
+      console.error(err);
+      showToast('Gagal memproses file Excel.', 'error');
+    }
+  });
+}
+
+
+async function downloadExcelTemplate(headers, sampleRow, filename) {
+  const rowObj = {};
+  headers.forEach((h, idx) => { rowObj[h] = sampleRow[idx] ?? ''; });
+  await exportToExcel([rowObj], filename);
+}
+
+async function parseExcelFile(file) {
+  if (!window.XLSX) {
+    await loadExternalScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+  }
+  const buf = await file.arrayBuffer();
+  const wb = window.XLSX.read(buf, { type: 'array' });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  return window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
 }
