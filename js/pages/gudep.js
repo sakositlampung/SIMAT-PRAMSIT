@@ -11,6 +11,7 @@ import {
 } from '../core/ui.js';
 
 let activeJenjangTab = 'all';
+let activeRekapTab = 'anggota';
 let selectedAnggotaGudep = null;
 let selectedPembinaGudep = null;
 let gudepCharts = [];
@@ -190,6 +191,29 @@ async function renderDashboardGudepView(container) {
 
   const rekapRows = Object.values(daerahMap);
 
+  // Hitung rekap Pembina per daerah (Kota / Kabupaten)
+  const pembinaDaerahMap = {};
+  Object.keys(daerahMap).forEach(k => {
+    pembinaDaerahMap[k] = { daerah: k, belumKmd: 0, kmd: 0, kml: 0, kpd: 0, kpl: 0, total: 0 };
+  });
+  const scopedPembina = (appState.pembina || []).filter(p =>
+    (appState.currentRegion === 'all' || p.sakocab === appState.currentRegion)
+  );
+  scopedPembina.forEach(p => {
+    const key = p.sakocab || 'Lainnya';
+    if (!pembinaDaerahMap[key]) {
+      pembinaDaerahMap[key] = { daerah: key, belumKmd: 0, kmd: 0, kml: 0, kpd: 0, kpl: 0, total: 0 };
+    }
+    const k = String(p.kualifikasi || '').toUpperCase();
+    if (k === 'KMD') pembinaDaerahMap[key].kmd += 1;
+    else if (k === 'KML') pembinaDaerahMap[key].kml += 1;
+    else if (k === 'KPD') pembinaDaerahMap[key].kpd += 1;
+    else if (k === 'KPL') pembinaDaerahMap[key].kpl += 1;
+    else pembinaDaerahMap[key].belumKmd += 1;
+    pembinaDaerahMap[key].total += 1;
+  });
+  const rekapPembinaRows = Object.values(pembinaDaerahMap);
+
   container.innerHTML = `
     <div class="space-y-4">
       ${renderSubMenuBar('pangkalan')}
@@ -258,45 +282,84 @@ async function renderDashboardGudepView(container) {
         </div>
       </div>
 
-      <!-- Tabel Data Rekap Perjenjang & Per Daerah -->
+      <!-- Tabel Data Rekap Perjenjang & Per Daerah (2 Tab: Data Anggota & Pembina) -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold text-brand-dark">Data Rekap Perjenjang dan Per Daerah</h2>
-            <p class="text-[11px] text-slate-400">Persebaran jumlah Pra Siaga, Siaga, Penggalang, Penegak, dan Garuda per Kota/Kabupaten</p>
+            <p class="text-[11px] text-slate-400">${activeRekapTab === 'anggota' ? 'Persebaran Anggota Pramuka (Pra Siaga, Siaga, Penggalang, Penegak, Garuda) per Kota/Kabupaten' : 'Persebaran Kualifikasi Pembina (Belum KMD, KMD, KML, KPD, KPL) per Kota/Kabupaten'}</p>
           </div>
-          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-brand-light text-brand-emerald">${rekapRows.length} Kota/Kab</span>
+          <div class="flex items-center gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+              <button data-rekap-tab="anggota" class="px-3 py-1.5 rounded-lg transition-all ${activeRekapTab === 'anggota' ? 'bg-brand-dark text-amber-200 shadow-xs' : 'text-slate-600 hover:text-brand-dark'}">Data Anggota</button>
+              <button data-rekap-tab="pembina" class="px-3 py-1.5 rounded-lg transition-all ${activeRekapTab === 'pembina' ? 'bg-brand-dark text-amber-200 shadow-xs' : 'text-slate-600 hover:text-brand-dark'}">Pembina</button>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-brand-light text-brand-emerald">${(activeRekapTab === 'anggota' ? rekapRows : rekapPembinaRows).length} Kota/Kab</span>
+          </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-red-50/70 text-brand-dark font-bold uppercase text-[10px]">
-              <tr>
-                <th class="px-4 py-3 w-12">No</th>
-                <th class="px-4 py-3">Nama Kota / Kabupaten</th>
-                <th class="px-4 py-3 text-right">Pra Siaga</th>
-                <th class="px-4 py-3 text-right">Siaga</th>
-                <th class="px-4 py-3 text-right">Penggalang</th>
-                <th class="px-4 py-3 text-right">Penegak</th>
-                <th class="px-4 py-3 text-right">Garuda</th>
-                <th class="px-4 py-3 text-right">Total Anggota</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              ${rekapRows.length ? rekapRows.map((r, i) => `
-                <tr class="hover:bg-amber-50/40">
-                  <td class="px-4 py-3 font-mono text-slate-500">${i + 1}</td>
-                  <td class="px-4 py-3 font-bold text-brand-dark">${r.daerah}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-pink-700">${r.praSiaga.toLocaleString('id-ID')}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-emerald-700">${r.siaga.toLocaleString('id-ID')}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-red-700">${r.penggalang.toLocaleString('id-ID')}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-amber-700">${r.penegak.toLocaleString('id-ID')}</td>
-                  <td class="px-4 py-3 text-right font-bold text-purple-700">${r.garuda.toLocaleString('id-ID')}</td>
-                  <td class="px-4 py-3 text-right font-extrabold text-brand-dark">${r.total.toLocaleString('id-ID')}</td>
+        ${activeRekapTab === 'anggota' ? `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-red-50/70 text-brand-dark font-bold uppercase text-[10px]">
+                <tr>
+                  <th class="px-4 py-3 w-12">No</th>
+                  <th class="px-4 py-3">Nama Kota / Kabupaten</th>
+                  <th class="px-4 py-3 text-right">Pra Siaga</th>
+                  <th class="px-4 py-3 text-right">Siaga</th>
+                  <th class="px-4 py-3 text-right">Penggalang</th>
+                  <th class="px-4 py-3 text-right">Penegak</th>
+                  <th class="px-4 py-3 text-right">Garuda</th>
+                  <th class="px-4 py-3 text-right">Total Anggota</th>
                 </tr>
-              `).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Belum ada data rekap daerah.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rekapRows.length ? rekapRows.map((r, i) => `
+                  <tr class="hover:bg-amber-50/40">
+                    <td class="px-4 py-3 font-mono text-slate-500">${i + 1}</td>
+                    <td class="px-4 py-3 font-bold text-brand-dark">${r.daerah}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-pink-700">${r.praSiaga.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-emerald-700">${r.siaga.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-red-700">${r.penggalang.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-amber-700">${r.penegak.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-bold text-purple-700">${r.garuda.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-extrabold text-brand-dark">${r.total.toLocaleString('id-ID')}</td>
+                  </tr>
+                `).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Belum ada data rekap daerah.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-red-50/70 text-brand-dark font-bold uppercase text-[10px]">
+                <tr>
+                  <th class="px-4 py-3 w-12">No</th>
+                  <th class="px-4 py-3">Nama Kota / Kabupaten</th>
+                  <th class="px-4 py-3 text-right">Belum KMD</th>
+                  <th class="px-4 py-3 text-right">KMD</th>
+                  <th class="px-4 py-3 text-right">KML</th>
+                  <th class="px-4 py-3 text-right">KPD</th>
+                  <th class="px-4 py-3 text-right">KPL</th>
+                  <th class="px-4 py-3 text-right">Total Pembina</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rekapPembinaRows.length ? rekapPembinaRows.map((r, i) => `
+                  <tr class="hover:bg-amber-50/40">
+                    <td class="px-4 py-3 font-mono text-slate-500">${i + 1}</td>
+                    <td class="px-4 py-3 font-bold text-brand-dark">${r.daerah}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-slate-600">${r.belumKmd.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-emerald-700">${r.kmd.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-blue-700">${r.kml.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-amber-700">${r.kpd.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-bold text-purple-700">${r.kpl.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-extrabold text-brand-dark">${r.total.toLocaleString('id-ID')}</td>
+                  </tr>
+                `).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Belum ada data rekap pembina.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `}
       </div>
     </div>
   `;
@@ -304,7 +367,20 @@ async function renderDashboardGudepView(container) {
   bindSubViewSwitchers(container);
 
   container.querySelector('#btn-add-gudep')?.addEventListener('click', () => openGudepModal(null, container));
-  container.querySelector('#btn-xls-rekap')?.addEventListener('click', () => exportToExcel(rekapRows, 'rekap-perjenjang-daerah-lampung'));
+  container.querySelectorAll('[data-rekap-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeRekapTab = btn.getAttribute('data-rekap-tab');
+      renderDashboardGudepView(container);
+    });
+  });
+
+  container.querySelector('#btn-xls-rekap')?.addEventListener('click', () => {
+    if (activeRekapTab === 'pembina') {
+      exportToExcel(rekapPembinaRows, 'rekap-pembina-per-daerah-lampung');
+    } else {
+      exportToExcel(rekapRows, 'rekap-anggota-per-daerah-lampung');
+    }
+  });
   container.querySelector('#btn-pdf-rekap')?.addEventListener('click', () =>
     exportToPDF(
       'Data Rekap Perjenjang & Per Daerah — SAKO SIT Lampung',
