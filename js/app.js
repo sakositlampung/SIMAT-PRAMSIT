@@ -7,6 +7,36 @@ let activeCleanup = null;
 
 const ANALITIK_KEYS = new Set(['karakter', 'peta', 'prestasi', 'library', 'keuangan', 'monev', 'publikasi']);
 
+function renderCustomMenuPage(container, menu) {
+  container.innerHTML = `
+    <div class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-brand-light text-brand-emerald flex items-center justify-center shrink-0">
+            <i data-lucide="${menu.icon || 'folder'}" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold text-brand-dark">${menu.title}</h1>
+            <p class="text-xs text-slate-500">${menu.desc || 'Menu kustom portal SIMAT Pramuka SIT Lampung.'}</p>
+          </div>
+        </div>
+        ${menu.link ? `
+          <a href="${menu.link}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-brand-emerald text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:opacity-90">
+            <i data-lucide="external-link" class="w-4 h-4"></i> Buka Tautan
+          </a>
+        ` : ''}
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3 text-xs leading-relaxed text-slate-600">
+        ${menu.content
+          ? `<div class="whitespace-pre-line">${menu.content}</div>`
+          : `<p>Halaman menu <b>${menu.title}</b> dibuat oleh Superadmin. ${menu.link ? 'Klik tombol <b>Buka Tautan</b> di atas untuk mengakses sumber daya terkait.' : 'Tambahkan deskripsi atau tautan melalui menu <b>Pengaturan & RBAC</b>.'}</p>`
+        }
+      </div>
+    </div>
+  `;
+}
+
 async function navigate(page) {
   appState.currentPage = page;
   closeMobileDrawer();
@@ -30,7 +60,10 @@ async function navigate(page) {
   if (!container) return;
 
   try {
-    if (page === 'dashboard') {
+    const customMenu = (appState.customMenus || []).find(m => m.key === page);
+    if (customMenu) {
+      renderCustomMenuPage(container, customMenu);
+    } else if (page === 'dashboard') {
       const mod = await import('./pages/dashboard.js');
       await mod.render(container);
       activeCleanup = mod.cleanup;
@@ -43,9 +76,6 @@ async function navigate(page) {
       activeCleanup = mod.cleanup;
     } else if (page === 'adm_gudep') {
       const mod = await import('./pages/adm-gudep.js');
-      mod.render(container);
-    } else if (page === 'keanggotaan') {
-      const mod = await import('./pages/keanggotaan.js');
       mod.render(container);
     } else if (page === 'kegiatan' || page === 'perkemahan' || page === 'pembinaan') {
       const mod = await import('./pages/kegiatan.js');
@@ -127,8 +157,13 @@ function openAdmTab(tab) {
 }
 
 function handleRoleChange(role) {
+  // Hanya akun Superadmin asli yang boleh mengganti mode role
+  if (appState.currentUser?.role !== 'Superadmin') {
+    showToast('Fitur ganti role hanya tersedia untuk akun Superadmin.', 'error');
+    return;
+  }
   appState.currentRole = role;
-  document.getElementById('topbar-role-name').textContent = role;
+  document.getElementById('topbar-role-name').textContent = role === 'Superadmin' ? (appState.currentUser?.nama || role) : `Simulasi: ${role}`;
   applyRoleVisibility();
   navigate(appState.currentPage);
   showToast(`Mode tampilan diubah ke ${role}`, 'info');
@@ -142,7 +177,7 @@ function handleRegionChange(region) {
 
 function handleSearch(val) {
   appState.searchQuery = val.trim().toLowerCase();
-  if (['gudep', 'keanggotaan', 'kegiatan', 'adm_gudep'].includes(appState.currentPage)) {
+  if (['gudep', 'kegiatan', 'adm_gudep'].includes(appState.currentPage)) {
     navigate(appState.currentPage);
   }
 }
