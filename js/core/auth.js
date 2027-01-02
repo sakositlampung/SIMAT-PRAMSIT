@@ -32,8 +32,49 @@ export function updateLoginGreeting() {
   refreshIcons();
 }
 
+export function renderCustomSidebarMenus() {
+  const navWrap = document.getElementById('custom-menus-nav');
+  const section = document.getElementById('custom-menus-section');
+  if (!navWrap || !section) return;
+
+  const menus = appState.customMenus || [];
+  if (!menus.length) {
+    navWrap.innerHTML = '';
+    section.classList.add('hidden');
+    return;
+  }
+
+  navWrap.innerHTML = menus.map(m => `
+    <button data-nav="${m.key}" onclick="window.SIMAT.navigate('${m.key}')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-50/85 hover:bg-white/10 hover:text-white transition-all">
+      <i data-lucide="${m.icon || 'folder'}" class="w-4 h-4 shrink-0"></i>
+      <span class="sidebar-label truncate">${m.title}</span>
+    </button>
+  `).join('');
+
+  section.classList.remove('hidden');
+}
+
 export function applyRoleVisibility() {
+  renderCustomSidebarMenus();
+
   const allowed = appState.rolePermissions[appState.currentRole] || [];
+  const isRealSuper = appState.currentUser?.role === 'Superadmin';
+
+  // Role switcher HANYA tampil untuk akun Superadmin asli
+  const rs = document.getElementById('role-switcher');
+  if (rs) {
+    if (isRealSuper) {
+      rs.style.display = '';
+      rs.classList.remove('hidden');
+      rs.classList.add('xl:block');
+      rs.value = appState.currentRole;
+    } else {
+      rs.style.display = 'none';
+      rs.classList.add('hidden');
+      rs.classList.remove('xl:block');
+    }
+  }
+
   document.querySelectorAll('[data-nav]').forEach(btn => {
     const key = btn.getAttribute('data-nav');
     if (appState.currentRole === 'Superadmin' || allowed.includes(key)) {
@@ -42,6 +83,16 @@ export function applyRoleVisibility() {
       btn.classList.add('hidden');
     }
   });
+
+  // Sembunyikan header "Menu Tambahan" jika tidak ada menu kustom yang terlihat untuk role saat ini
+  const section = document.getElementById('custom-menus-section');
+  const navWrap = document.getElementById('custom-menus-nav');
+  if (section && navWrap) {
+    const visibleCustom = navWrap.querySelectorAll('[data-nav]:not(.hidden)').length;
+    section.classList.toggle('hidden', visibleCustom === 0);
+  }
+
+  refreshIcons();
 }
 
 export function enterApp(onNavigate) {
@@ -52,9 +103,6 @@ export function enterApp(onNavigate) {
   const displayName = appState.currentUser?.nama || appState.currentRole;
   document.getElementById('topbar-role-name').textContent = displayName;
   document.getElementById('topbar-avatar').textContent = displayName.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
-
-  const rs = document.getElementById('role-switcher');
-  if (rs) rs.value = appState.currentRole;
 
   applyRoleVisibility();
   onNavigate('dashboard');
