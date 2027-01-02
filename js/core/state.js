@@ -7,15 +7,51 @@ export const defaultUsers = [
 ];
 
 export const ALL_MENUS = [
-  'dashboard','organisasi','gudep','adm_gudep','keanggotaan','kegiatan','perkemahan','pembinaan',
+  'dashboard','organisasi','gudep','adm_gudep','kegiatan','perkemahan','pembinaan',
   'karakter','peta','prestasi','library','keuangan','monev','publikasi','laporan','pengaturan'
 ];
 
+export const BUILTIN_MENU_LABELS = {
+  dashboard: 'Dashboard',
+  organisasi: 'Organisasi',
+  gudep: 'Gudep & Pangkalan',
+  adm_gudep: 'Administrasi Gudep',
+  kegiatan: 'Kegiatan & Event',
+  perkemahan: 'Perkemahan',
+  pembinaan: 'Pembinaan & E-SKU',
+  karakter: 'Karakter Islami',
+  peta: 'Peta Sebaran',
+  prestasi: 'Prestasi & Ranking',
+  library: 'Digital Library',
+  keuangan: 'Keuangan & Aset',
+  monev: 'Monitoring & Evaluasi',
+  publikasi: 'Publikasi & Media',
+  laporan: 'Laporan & E-Letter',
+  pengaturan: 'Pengaturan & RBAC'
+};
+
 export const defaultRolePermissions = {
   'Superadmin': [...ALL_MENUS],
-  'Admin Sakocab': ['dashboard','organisasi','gudep','adm_gudep','keanggotaan','kegiatan','perkemahan','pembinaan','karakter','peta','prestasi','library','keuangan','monev','publikasi','laporan'],
-  'Admin Gudep': ['dashboard','gudep','adm_gudep','keanggotaan','kegiatan','perkemahan','pembinaan','karakter','library','laporan']
+  'Admin Sakocab': ['dashboard','organisasi','gudep','adm_gudep','kegiatan','perkemahan','pembinaan','karakter','peta','prestasi','library','keuangan','monev','publikasi','laporan'],
+  'Admin Gudep': ['dashboard','gudep','adm_gudep','kegiatan','perkemahan','pembinaan','karakter','library','laporan']
 };
+
+export const defaultPengurusSako = [
+  { id: 1, nama: 'H. Ahmad Fauzi, M.Pd', jabatan: 'Ketua SAKO Daerah', bidang: 'Pimpinan Daerah', noHp: '0812-7201-1101', masaBakti: '2025–2029', status: 'Aktif' },
+  { id: 2, nama: 'Ust. Rahmat Hidayat, S.Pd', jabatan: 'Sekretaris Daerah', bidang: 'Kesekretariatan & SIMAT', noHp: '0813-6902-2202', masaBakti: '2025–2029', status: 'Aktif' },
+  { id: 3, nama: 'Dra. Siti Maryam', jabatan: 'Bendahara Daerah', bidang: 'Keuangan & Aset', noHp: '0852-6803-3303', masaBakti: '2025–2029', status: 'Aktif' },
+  { id: 4, nama: 'Kak M. Yusuf, M.Pd.I', jabatan: 'Waka Binamuda', bidang: 'Pembinaan Peserta Didik', noHp: '0812-7305-5505', masaBakti: '2025–2029', status: 'Aktif' }
+];
+
+export const defaultKetuaSakocab = [
+  { id: 1, sakocab: 'Bandar Lampung', nama: 'Kak Dr. Hendra Wijaya, M.Pd', jabatan: 'Ketua SAKO Cabang', noHp: '0812-7100-1001', masaBakti: '2025–2029', status: 'Aktif' },
+  { id: 2, sakocab: 'Metro', nama: 'Kak Drs. H. Sulaiman', jabatan: 'Ketua SAKO Cabang', noHp: '0852-7200-2002', masaBakti: '2025–2029', status: 'Aktif' },
+  { id: 3, sakocab: 'Lampung Selatan', nama: 'Kak Budi Santoso, S.Pd', jabatan: 'Ketua SAKO Cabang', noHp: '0821-7300-3003', masaBakti: '2025–2029', status: 'Aktif' },
+  { id: 4, sakocab: 'Lampung Tengah', nama: 'Kak M. Irfan, M.Pd.I', jabatan: 'Ketua SAKO Cabang', noHp: '0813-7400-4004', masaBakti: '2025–2029', status: 'Aktif' },
+  { id: 5, sakocab: 'Pringsewu', nama: 'Kak Rina Marlina, S.Pd', jabatan: 'Ketua SAKO Cabang', noHp: '0853-7500-5005', masaBakti: '2025–2029', status: 'Aktif' }
+];
+
+export const defaultCustomMenus = [];
 
 export const defaultGudep = [
   { id: 1, gudep: 'SDIT Permata Bunda 1', kode: '18.01.001-002', nama: 'SDIT Permata Bunda 1', sakocab: 'Bandar Lampung', jenjang: 'Siaga & Penggalang', kamabigus: 'H. Ahmad Fauzi, M.Pd', noHpKaGudep: '0812-7201-1101', anggota: 245, garuda: 12, status: 'Aktif', lat: -5.3824, lng: 105.2581, akreditasi: 'A' },
@@ -182,6 +218,9 @@ export const appState = {
   kegiatan: loadState('kegiatan', defaultKegiatan),
   admData: loadState('admData', defaultAdmData),
   analitik: loadState('analitik', defaultAnalitikConfig),
+  pengurusSako: loadState('pengurusSako', defaultPengurusSako),
+  ketuaSakocab: loadState('ketuaSakocab', defaultKetuaSakocab),
+  customMenus: loadState('customMenus', defaultCustomMenus),
   currentUser: null,
   currentRole: 'Superadmin',
   currentRegion: 'all',
